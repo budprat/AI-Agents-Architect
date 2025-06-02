@@ -1,0 +1,97 @@
+version: '3.8'
+
+services:
+  # Calculator Agent
+  calculator:
+    build: .
+    container_name: adk-calculator-agent
+    command: python scripts/run_agent.py calculator --port 8001
+    ports:
+      - "8001:8001"
+    environment:
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      - DEFAULT_MODEL=${DEFAULT_MODEL:-gemini-1.5-flash-latest}
+    networks:
+      - agent-network
+    restart: unless-stopped
+
+  # Weather Agent
+  weather:
+    build: .
+    container_name: adk-weather-agent
+    command: python scripts/run_agent.py weather --port 8002
+    ports:
+      - "8002:8002"
+    environment:
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      - OPENWEATHERMAP_API_KEY=${OPENWEATHERMAP_API_KEY}
+      - DEFAULT_MODEL=${DEFAULT_MODEL:-gemini-1.5-flash-latest}
+    networks:
+      - agent-network
+    restart: unless-stopped
+
+  # Translator Agent
+  translator:
+    build: .
+    container_name: adk-translator-agent
+    command: python scripts/run_agent.py translator --port 8003
+    ports:
+      - "8003:8003"
+    environment:
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      - DEFAULT_MODEL=${DEFAULT_MODEL:-gemini-1.5-flash-latest}
+    networks:
+      - agent-network
+    restart: unless-stopped
+
+  # Coordinator Agent
+  coordinator:
+    build: .
+    container_name: adk-coordinator-agent
+    command: python scripts/run_agent.py coordinator --port 8004
+    ports:
+      - "8004:8004"
+    environment:
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      - DEFAULT_MODEL=${DEFAULT_MODEL:-gemini-1.5-flash-latest}
+    networks:
+      - agent-network
+    depends_on:
+      - calculator
+      - weather
+      - translator
+    restart: unless-stopped
+
+  # Streamlit UI
+  streamlit:
+    build: .
+    container_name: adk-streamlit-ui
+    command: streamlit run apps/chat_ui.py --server.port 8501 --server.address 0.0.0.0
+    ports:
+      - "8501:8501"
+    environment:
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+    networks:
+      - agent-network
+    depends_on:
+      - coordinator
+    restart: unless-stopped
+
+  # Multi-Agent UI
+  multi-agent-ui:
+    build: .
+    container_name: adk-multi-agent-ui
+    command: streamlit run apps/multi_agent_ui.py --server.port 8502 --server.address 0.0.0.0
+    ports:
+      - "8502:8502"
+    environment:
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+    networks:
+      - agent-network
+    depends_on:
+      - coordinator
+    restart: unless-stopped
+
+networks:
+  agent-network:
+    driver: bridge
