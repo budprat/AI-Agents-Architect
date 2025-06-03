@@ -90,7 +90,7 @@ def create_data_analysis_agent():
         
         # Define a LiteLlm instance for ADK compatibility
         #llm = LiteLlm(model=os.getenv("GOOGLE_MODEL", "gemini-1.5-flash"), api_key=os.getenv("GOOGLE_API_KEY"))
-        llm = LiteLlm(model="gemini/gemini-1.5-flash-latest", api_key=os.environ.get("GOOGLE_API_KEY"))
+        llm = LiteLlm(model="gemini/gemini-2.5-flash-preview-05-20", api_key=os.environ.get("GOOGLE_API_KEY"))
 
         # Create ADK Agent but with tools from our advanced agent
         data_analysis_agent = Agent(
@@ -115,7 +115,7 @@ def create_data_analysis_agent():
         print(f"Error creating advanced agent, falling back to basic: {e}")
         
         # Fallback to basic agent if advanced fails
-        llm = LiteLlm(model="gemini/gemini-1.5-flash-latest", api_key=os.environ.get("GOOGLE_API_KEY"))
+        llm = LiteLlm(model="gemini/gemini-2.5-flash-preview-05-20", api_key=os.environ.get("GOOGLE_API_KEY"))
         
         return Agent(
             name="data_analysis",

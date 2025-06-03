@@ -72,7 +72,7 @@ def create_weather_agent():
         advanced_agent = WeatherAgent()
         
         # Define a LiteLlm instance for ADK compatibility
-        llm = LiteLlm(model="gemini/gemini-1.5-flash-latest", api_key=os.environ.get("GOOGLE_API_KEY"))
+        llm = LiteLlm(model="gemini/gemini-2.5-flash-preview-05-20", api_key=os.environ.get("GOOGLE_API_KEY"))
 
         # Create ADK Agent but with tools from our advanced agent
         weather_agent = Agent(
@@ -95,7 +95,7 @@ def create_weather_agent():
         print(f"Error creating advanced weather agent, falling back to basic: {e}")
         
         # Fallback to basic agent if advanced fails
-        llm = LiteLlm(model="gemini/gemini-1.5-flash-latest", api_key=os.environ.get("GOOGLE_API_KEY"))
+        llm = LiteLlm(model="gemini/gemini-2.5-flash-preview-05-20", api_key=os.environ.get("GOOGLE_API_KEY"))
         
         return Agent(
             name="weather",

@@ -70,7 +70,7 @@ def create_vision_agent():
         advanced_agent = VisionAgent()
         
         # Define a LiteLlm instance for ADK compatibility
-        llm = LiteLlm(model="gemini/gemini-1.5-flash-latest", api_key=os.environ.get("GOOGLE_API_KEY"))
+        llm = LiteLlm(model="gemini/gemini-2.5-flash-preview-05-20", api_key=os.environ.get("GOOGLE_API_KEY"))
 
         # Create ADK Agent but with tools from our advanced agent
         vision_agent = Agent(
@@ -94,7 +94,7 @@ def create_vision_agent():
         print(f"Error creating advanced vision agent, falling back to basic: {e}")
         
         # Fallback to basic agent if advanced fails
-        llm = LiteLlm(model="gemini/gemini-1.5-flash-latest", api_key=os.environ.get("GOOGLE_API_KEY"))
+        llm = LiteLlm(model="gemini/gemini-2.5-flash-preview-05-20", api_key=os.environ.get("GOOGLE_API_KEY"))
         
         return Agent(
             name="vision",
