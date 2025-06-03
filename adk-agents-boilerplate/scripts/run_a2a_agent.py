@@ -24,6 +24,10 @@ from agents.calculator import CalculatorAgent
 from agents.weather import WeatherAgent  
 from agents.translator import TranslatorAgent
 from agents.coordinator import CoordinatorAgent
+from agents.router import RouterAgent
+from agents.vision import VisionAgent
+from agents.web_research import WebResearchAgent
+from agents.data_analysis import DataAnalysisAgent
 
 # Load environment variables
 load_dotenv()

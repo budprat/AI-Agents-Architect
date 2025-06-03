@@ -21,6 +21,18 @@ python scripts/run_a2a_agent.py translator --port 8003 --streaming &
 echo "Starting Coordinator agent (A2A) on port 8004..."
 python scripts/run_a2a_agent.py coordinator --port 8004 --streaming &
 
+echo "Starting Router agent (A2A) on port 8005..."
+python scripts/run_a2a_agent.py router --port 8005 --streaming &
+
+echo "Starting Vision agent (A2A) on port 8006..."
+python scripts/run_a2a_agent.py vision --port 8006 --streaming &
+
+echo "Starting Web Research agent (A2A) on port 8007..."
+python scripts/run_a2a_agent.py web_research --port 8007 --streaming &
+
+echo "Starting Data Analysis agent (A2A) on port 8008..."
+python scripts/run_a2a_agent.py data_analysis --port 8008 --streaming &
+
 echo "All A2A agents started!"
 echo ""
 echo "A2A Protocol Endpoints:"

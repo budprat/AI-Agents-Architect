@@ -9,6 +9,7 @@ class AgentStatus(str, Enum):
     ERROR = "error"
     PENDING = "pending"
     PROCESSING = "processing"
+    PARTIAL_SUCCESS = "partial_success"
 
 
 class AgentRequest(BaseModel):

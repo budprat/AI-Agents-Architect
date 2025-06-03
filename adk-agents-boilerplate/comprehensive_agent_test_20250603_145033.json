@@ -1,0 +1,34 @@
+{
+  "timestamp": "2025-06-03T14:50:33.778465",
+  "summary": {
+    "total_tests": 1,
+    "passed": 0,
+    "failed": 0,
+    "errors": 1,
+    "success_rate": 0.0
+  },
+  "category_performance": {
+    "agent": {
+      "pass": 0,
+      "fail": 0,
+      "error": 1,
+      "total": 1
+    }
+  },
+  "feature_analysis": {
+    "analytical_components": {},
+    "avg_keyword_score": 0
+  },
+  "detailed_results": [
+    {
+      "test": "agent_initialization",
+      "status": "error",
+      "error": "Agent not imported"
+    }
+  ],
+  "agent_info": {
+    "available": false,
+    "name": "N/A",
+    "capabilities": []
+  }
+}

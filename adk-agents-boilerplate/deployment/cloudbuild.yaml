@@ -1,0 +1,142 @@
+# Cloud Build configuration for deploying agents to Vertex AI
+# This follows Google ADK deployment patterns
+
+steps:
+  # Step 1: Install dependencies
+  - name: 'python:3.11'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - |
+        pip install poetry
+        poetry install
+
+  # Step 2: Run tests
+  - name: 'python:3.11'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - |
+        poetry run pytest tests/
+
+  # Step 3: Build agent images
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '-f'
+      - 'deployment/Dockerfile.router'
+      - '-t'
+      - '${_LOCATION}-docker.pkg.dev/${PROJECT_ID}/agents/router:${SHORT_SHA}'
+      - '-t'
+      - '${_LOCATION}-docker.pkg.dev/${PROJECT_ID}/agents/router:latest'
+      - '.'
+    id: 'build-router'
+
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '-f'
+      - 'deployment/Dockerfile.web_research'
+      - '-t'
+      - '${_LOCATION}-docker.pkg.dev/${PROJECT_ID}/agents/web-research:${SHORT_SHA}'
+      - '-t'
+      - '${_LOCATION}-docker.pkg.dev/${PROJECT_ID}/agents/web-research:latest'
+      - '.'
+    id: 'build-web-research'
+
+  - name: 'gcr.io/cloud-builders/docker'
+    args:
+      - 'build'
+      - '-f'
+      - 'deployment/Dockerfile.data_analysis'
+      - '-t'
+      - '${_LOCATION}-docker.pkg.dev/${PROJECT_ID}/agents/data-analysis:${SHORT_SHA}'
+      - '-t'
+      - '${_LOCATION}-docker.pkg.dev/${PROJECT_ID}/agents/data-analysis:latest'
+      - '.'
+    id: 'build-data-analysis'
+
+  # Step 4: Push images to Artifact Registry
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', '--all-tags', '${_LOCATION}-docker.pkg.dev/${PROJECT_ID}/agents/router']
+    waitFor: ['build-router']
+
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', '--all-tags', '${_LOCATION}-docker.pkg.dev/${PROJECT_ID}/agents/web-research']
+    waitFor: ['build-web-research']
+
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', '--all-tags', '${_LOCATION}-docker.pkg.dev/${PROJECT_ID}/agents/data-analysis']
+    waitFor: ['build-data-analysis']
+
+  # Step 5: Deploy to Cloud Run (for A2A endpoints)
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: 'gcloud'
+    args:
+      - 'run'
+      - 'deploy'
+      - 'router-agent'
+      - '--image=${_LOCATION}-docker.pkg.dev/${PROJECT_ID}/agents/router:${SHORT_SHA}'
+      - '--region=${_LOCATION}'
+      - '--platform=managed'
+      - '--allow-unauthenticated'
+      - '--port=8080'
+      - '--memory=2Gi'
+      - '--cpu=2'
+      - '--min-instances=1'
+      - '--max-instances=10'
+      - '--set-env-vars=DEPLOYMENT_MODE=production,AGENT_NAME=router'
+
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: 'gcloud'
+    args:
+      - 'run'
+      - 'deploy'
+      - 'web-research-agent'
+      - '--image=${_LOCATION}-docker.pkg.dev/${PROJECT_ID}/agents/web-research:${SHORT_SHA}'
+      - '--region=${_LOCATION}'
+      - '--platform=managed'
+      - '--allow-unauthenticated'
+      - '--port=8080'
+      - '--memory=2Gi'
+      - '--cpu=2'
+      - '--min-instances=0'
+      - '--max-instances=5'
+      - '--set-env-vars=DEPLOYMENT_MODE=production,AGENT_NAME=web_research'
+
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: 'gcloud'
+    args:
+      - 'run'
+      - 'deploy'
+      - 'data-analysis-agent'
+      - '--image=${_LOCATION}-docker.pkg.dev/${PROJECT_ID}/agents/data-analysis:${SHORT_SHA}'
+      - '--region=${_LOCATION}'
+      - '--platform=managed'
+      - '--allow-unauthenticated'
+      - '--port=8080'
+      - '--memory=4Gi'
+      - '--cpu=2'
+      - '--min-instances=0'
+      - '--max-instances=5'
+      - '--set-env-vars=DEPLOYMENT_MODE=production,AGENT_NAME=data_analysis'
+
+  # Step 6: Deploy to Vertex AI Agent Engine
+  - name: 'python:3.11'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - |
+        poetry run python deployment/vertex_ai_deploy.py \
+          --agent router \
+          --project ${PROJECT_ID} \
+          --location ${_LOCATION}
+
+substitutions:
+  _LOCATION: us-central1
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+  machineType: 'N1_HIGHCPU_8'
+
+timeout: '3600s'

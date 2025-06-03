@@ -1,6 +1,6 @@
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import JSONResponse, StreamingResponse
-from typing import Callable, Optional, Dict, Any, AsyncGenerator
+from typing import Callable, Optional, Dict, Any, AsyncGenerator, List
 import logging
 import json
 import uuid
@@ -47,8 +47,14 @@ class AgentCard(BaseModel):
 
 # A2A Protocol Models (JSON-RPC 2.0 compliant)
 class MessagePart(BaseModel):
-    contentType: str = "text"
+    contentType: str = "text"  # text, json, markdown, html, image, file, document
     content: str
+    encoding: Optional[str] = None  # base64, utf-8, etc.
+    mimeType: Optional[str] = None  # For files and media
+    name: Optional[str] = None  # For files
+    url: Optional[str] = None  # For remote resources
+    size: Optional[int] = None  # File size in bytes
+    metadata: Dict[str, Any] = Field(default_factory=dict)  # Additional metadata
 
 
 class A2AMessage(BaseModel):
@@ -63,15 +69,30 @@ class A2AMessageRequest(BaseModel):
     params: Dict[str, Any]
 
 
+class Artifact(BaseModel):
+    """Artifact model for file/data exchange."""
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    type: str  # file, image, data, model, etc.
+    name: str
+    contentType: str
+    size: Optional[int] = None
+    content: Optional[str] = None  # Base64 encoded for binary
+    url: Optional[str] = None  # URL for large artifacts
+    metadata: Dict[str, Any] = Field(default_factory=dict)
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+
+
 class A2ATask(BaseModel):
     id: str
-    status: str = "pending"  # pending, running, completed, failed
+    status: str = "pending"  # pending, running, completed, failed, cancelled
     message: A2AMessage
     response: Optional[A2AMessage] = None
-    artifacts: list = Field(default_factory=list)
+    artifacts: List[Artifact] = Field(default_factory=list)
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
     metadata: Dict[str, Any] = Field(default_factory=dict)
+    tools_used: List[str] = Field(default_factory=list)  # Track tools used
+    error_details: Optional[Dict[str, Any]] = None  # Detailed error info
 
 
 class A2AResponse(BaseModel):
@@ -140,12 +161,22 @@ class A2AProtocolServer:
                     "tasks_push_config_set": "/tasks/pushNotificationConfig/set",
                     "tasks_push_config_get": "/tasks/pushNotificationConfig/get",
                     "tasks_resubscribe": "/tasks/resubscribe",
+                    "artifacts_get": "/artifacts/{artifact_id}",
+                    "artifacts_upload": "/artifacts/upload",
                     "agent_authenticated_card": "/agent/authenticatedExtendedCard",
                     "health": "/health",
                     "metadata": "/.well-known/agent.json",
                 },
+                "supported_content_types": ["text", "json", "markdown", "html", "image", "file", "document"],
                 "tags": self.tags,
                 "protocol": "A2A",
+                "protocol_version": "1.1",  # Enhanced version
+                "features": {
+                    "artifacts": True,
+                    "multi_content_type": True,
+                    "tool_integration": True,
+                    "streaming": self.streaming
+                },
                 "created_at": datetime.utcnow().isoformat()
             }
             return JSONResponse(content=metadata)
@@ -176,11 +207,73 @@ class A2AProtocolServer:
                 # Create A2A message
                 a2a_message = A2AMessage(**message_data)
                 
-                # Convert to internal format
-                text_content = "\n".join([part.content for part in a2a_message.parts])
+                # Convert to internal format with enhanced content type support
+                text_parts = []
+                json_parts = []
+                file_parts = []
+                image_parts = []
+                document_parts = []
+                
+                for part in a2a_message.parts:
+                    if part.contentType == "text" or part.contentType == "markdown":
+                        text_parts.append(part.content)
+                    elif part.contentType == "json":
+                        json_parts.append(json.loads(part.content))
+                    elif part.contentType == "image":
+                        image_parts.append({
+                            "name": part.name,
+                            "type": "image",
+                            "content": part.content,
+                            "encoding": part.encoding,
+                            "mimeType": part.mimeType,
+                            "url": part.url,
+                            "size": part.size,
+                            "metadata": part.metadata
+                        })
+                    elif part.contentType == "document":
+                        document_parts.append({
+                            "name": part.name,
+                            "type": "document",
+                            "content": part.content,
+                            "encoding": part.encoding,
+                            "mimeType": part.mimeType,
+                            "url": part.url,
+                            "size": part.size,
+                            "metadata": part.metadata
+                        })
+                    elif part.contentType == "file":
+                        file_parts.append({
+                            "name": part.name,
+                            "type": "file",
+                            "content": part.content,
+                            "encoding": part.encoding,
+                            "mimeType": part.mimeType,
+                            "url": part.url,
+                            "size": part.size,
+                            "metadata": part.metadata
+                        })
+                
+                # Combine all text parts for message
+                text_content = "\n".join(text_parts) if text_parts else ""
+                
+                # Enhanced context with all content types
+                enhanced_context = a2a_message.metadata.copy()
+                if json_parts:
+                    enhanced_context["json_data"] = json_parts
+                if file_parts:
+                    enhanced_context["files"] = file_parts
+                if image_parts:
+                    enhanced_context["images"] = image_parts
+                    # Also add to files for backward compatibility
+                    enhanced_context.setdefault("files", []).extend(image_parts)
+                if document_parts:
+                    enhanced_context["documents"] = document_parts
+                    # Also add to files for backward compatibility
+                    enhanced_context.setdefault("files", []).extend(document_parts)
+                
                 agent_request = AgentRequest(
                     message=text_content,
-                    context=a2a_message.metadata,
+                    context=enhanced_context,
                     session_id=request.params.get("session_id")
                 )
                 
@@ -196,16 +289,47 @@ class A2AProtocolServer:
                 # Process with handler
                 response = await handler(agent_request)
                 
-                # Update task with response
+                # Update task with response and create artifacts
+                response_parts = [MessagePart(content=response.message)]
+                
+                # Handle different response data types
+                if "json_response" in response.data:
+                    response_parts.append(MessagePart(
+                        contentType="json",
+                        content=json.dumps(response.data["json_response"])
+                    ))
+                
                 response_message = A2AMessage(
-                    parts=[MessagePart(content=response.message)],
+                    parts=response_parts,
                     metadata=response.metadata
                 )
+                
+                # Convert artifacts from response
+                artifacts = []
+                if "artifacts" in response.data:
+                    for art in response.data["artifacts"]:
+                        artifact = Artifact(
+                            type=art.get("type", "file"),
+                            name=art.get("name", "artifact"),
+                            contentType=art.get("content_type", "application/octet-stream"),
+                            size=art.get("size"),
+                            content=art.get("content"),
+                            url=art.get("url"),
+                            metadata=art.get("metadata", {})
+                        )
+                        artifacts.append(artifact)
                 
                 task.response = response_message
                 task.status = "completed" if response.status == AgentStatus.SUCCESS else "failed"
                 task.updated_at = datetime.utcnow()
-                task.artifacts = response.data.get("artifacts", [])
+                task.artifacts = artifacts
+                task.tools_used = response.data.get("tools_used", [])
+                
+                if response.status != AgentStatus.SUCCESS:
+                    task.error_details = {
+                        "error": response.error,
+                        "status": response.status.value
+                    }
                 
                 # Return A2A response
                 return A2AResponse(
@@ -450,6 +574,62 @@ class A2AProtocolServer:
                     
             except Exception as e:
                 logger.error(f"Error resubscribing to task: {str(e)}")
+                return {
+                    "jsonrpc": "2.0",
+                    "id": str(uuid.uuid4()),
+                    "error": {"code": -32603, "message": str(e)}
+                }
+
+        @self.app.get("/artifacts/{artifact_id}")
+        async def get_artifact(artifact_id: str):
+            """Get artifact by ID."""
+            try:
+                # Find artifact across all tasks
+                for task_id, task in self.tasks.items():
+                    for artifact in task.artifacts:
+                        if artifact.id == artifact_id:
+                            return JSONResponse(content={
+                                "artifact": artifact.model_dump(),
+                                "task_id": task_id
+                            })
+                
+                raise HTTPException(status_code=404, detail="Artifact not found")
+                
+            except Exception as e:
+                logger.error(f"Error getting artifact: {str(e)}")
+                raise HTTPException(status_code=500, detail=str(e))
+        
+        @self.app.post("/artifacts/upload")
+        async def upload_artifact(request: dict):
+            """Upload an artifact to a task."""
+            try:
+                task_id = request.get("task_id")
+                if not task_id or task_id not in self.tasks:
+                    return {
+                        "jsonrpc": "2.0",
+                        "id": str(uuid.uuid4()),
+                        "error": {"code": -32602, "message": "Invalid task_id"}
+                    }
+                
+                artifact_data = request.get("artifact", {})
+                artifact = Artifact(**artifact_data)
+                
+                task = self.tasks[task_id]
+                task.artifacts.append(artifact)
+                task.updated_at = datetime.utcnow()
+                
+                return {
+                    "jsonrpc": "2.0",
+                    "id": str(uuid.uuid4()),
+                    "result": {
+                        "artifact_id": artifact.id,
+                        "task_id": task_id,
+                        "uploaded": True
+                    }
+                }
+                
+            except Exception as e:
+                logger.error(f"Error uploading artifact: {str(e)}")
                 return {
                     "jsonrpc": "2.0",
                     "id": str(uuid.uuid4()),

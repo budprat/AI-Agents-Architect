@@ -1,23 +1,58 @@
-# AI Agents Boilerplate with Google ADK and A2A Protocol
+# ADK Agents Boilerplate - Enhanced Edition
 
-A comprehensive boilerplate for building AI agents using Google's Agent Development Kit (ADK) with Agent-to-Agent (A2A) protocol support and Streamlit-based chat interfaces.
+A comprehensive implementation of Google's Agent Development Kit (ADK) patterns with advanced features inspired by the brand search optimization sample. This enhanced edition includes intelligent routing, web research capabilities, data analysis tools, and production-ready deployment options.
 
-## 🚀 Features
+## 🚀 Key Features
 
-- **Google ADK Integration**: Built on Google's Agent Development Kit for robust agent development
-- **A2A Protocol**: Standardized agent-to-agent communication protocol
-- **Multiple Agent Types**: Pre-built agents for calculator, weather, translation, and coordination
-- **Streamlit UIs**: Interactive chat interfaces for single and multi-agent interactions
-- **Docker Support**: Easy deployment with Docker and Docker Compose
-- **Extensible Architecture**: Simple patterns for adding new agents
-- **Session Management**: Built-in session handling for stateful conversations
+### Core Infrastructure
+- **Advanced Router Agent Pattern**: Intelligent task routing with complexity analysis and parallel execution
+- **Enhanced A2A Protocol**: Full artifact support, multiple content types, and tool integration
+- **Comprehensive Tool Framework**: Web scraping, database integration, and data processing tools
+- **Production-Ready Deployment**: Vertex AI and Cloud Run deployment scripts with Cloud Build support
+
+### Tools & Capabilities
+
+#### Web Tools
+- **Web Scraper**: Extract content from web pages with CSS selectors
+- **Browser Automation**: Selenium-based dynamic content interaction
+- **URL Navigator**: Discover and map website structures
+
+#### Data Tools
+- **BigQuery Integration**: Direct BigQuery operations and data warehouse management
+- **Database Tool**: Support for PostgreSQL, MySQL, and MongoDB
+- **Data Processor**: Advanced data analysis, keyword generation, and enhancement
+
+#### Vision Tools
+- **Image Analysis**: Object detection, scene understanding, and visual question answering
+- **Document Processing**: PDF and document text extraction and analysis
+- **OCR Capabilities**: Text extraction from images in multiple languages
+- **Chart Analysis**: Data visualization interpretation and insights extraction
+
+### Specialized Agents
+
+1. **Router Agent**: Intelligent request routing with parallel execution capabilities
+2. **Vision Agent**: Multi-modal image analysis, document processing, and OCR capabilities  
+3. **Web Research Agent**: Comprehensive web search, scraping, and analysis
+4. **Data Analysis Agent**: Statistical analysis, predictive insights, and data enhancement
+5. **Calculator Agent**: Mathematical computations and expressions
+6. **Weather Agent**: Weather information and forecasts
+7. **Translator Agent**: Multi-language translation services
+8. **Coordinator Agent**: Legacy multi-agent coordination (use Router for new projects)
+
+### Evaluation & Monitoring
+- **Comprehensive Evaluation Framework**: Test suites, metrics collection, and performance analysis
+- **Multiple Report Formats**: Text, JSON, and Markdown reporting
+- **Real-time Metrics**: Request tracking, success rates, and performance monitoring
 
 ## 📋 Prerequisites
 
-- Python 3.10+
+- Python 3.11+
+- Poetry for dependency management
+- Google Cloud SDK (for deployment)
+- Docker and Docker Compose (for containerization)
 - Google API Key (for Gemini models)
 - Optional: OpenWeatherMap API key for weather agent
-- Docker and Docker Compose (for containerized deployment)
+- Optional: Google Cloud Project with enabled APIs (for production deployment)
 
 ## 🛠️ Installation
 
@@ -150,24 +185,43 @@ streamlit run apps/multi_agent_ui.py
 
 ```
 adk-agents-boilerplate/
-├── agents/                 # Agent implementations
-│   ├── base_agent.py      # Base agent class
-│   ├── agent_factory.py   # Agent registration and creation
-│   ├── calculator/        # Calculator agent
-│   ├── weather/           # Weather agent
-│   ├── translator/        # Translator agent
-│   └── coordinator/       # Multi-agent coordinator
-├── common/                # Shared utilities
-│   ├── models.py         # Pydantic models
-│   ├── a2a_server.py     # A2A server implementation
-│   ├── a2a_client.py     # A2A client implementation
-│   └── session.py        # Session management
-├── apps/                  # Streamlit applications
-│   ├── chat_ui.py        # Single agent chat
-│   └── multi_agent_ui.py # Multi-agent interface
-├── scripts/              # Utility scripts
-├── tests/                # Test files
-└── docs/                 # Documentation
+├── agents/                      # Agent implementations
+│   ├── base_agent.py           # Base agent class with ADK integration
+│   ├── agent_factory.py        # Agent registration and creation
+│   ├── router/                 # Intelligent router agent
+│   ├── web_research/           # Web research and analysis
+│   ├── data_analysis/          # Data processing and insights
+│   ├── calculator/             # Mathematical operations
+│   ├── weather/                # Weather information
+│   ├── translator/             # Language translation
+│   └── coordinator/            # Legacy coordinator
+├── tools/                      # Tool implementations
+│   ├── base_tool.py           # Base tool class and registry
+│   ├── web/                   # Web tools (scraper, browser, navigator)
+│   └── data/                  # Data tools (BigQuery, databases, processor)
+├── evaluation/                 # Evaluation framework
+│   ├── evaluator.py           # Core evaluation logic
+│   ├── metrics.py             # Metrics collection and reporting
+│   └── test_suite.py          # Test management and suites
+├── common/                     # Shared utilities
+│   ├── models.py              # Enhanced Pydantic models
+│   ├── a2a_protocol_server.py # Full A2A protocol implementation
+│   ├── a2a_server.py          # Legacy A2A server
+│   ├── a2a_client.py          # A2A client implementation
+│   └── session.py             # Session management
+├── deployment/                 # Deployment configurations
+│   ├── vertex_ai_deploy.py    # Vertex AI deployment script
+│   ├── deploy.sh              # Automated deployment script
+│   ├── cloudbuild.yaml        # Cloud Build configuration
+│   └── Dockerfile.*           # Agent-specific Dockerfiles
+├── config/                     # Configuration management
+│   └── settings.py            # Centralized settings with validation
+├── apps/                       # Streamlit applications
+│   ├── chat_ui.py             # Single agent chat interface
+│   └── multi_agent_ui.py      # Multi-agent interface
+├── scripts/                    # Utility scripts
+├── tests/                      # Test files
+└── docs/                       # Documentation
 ```
 
 ### A2A Protocol
