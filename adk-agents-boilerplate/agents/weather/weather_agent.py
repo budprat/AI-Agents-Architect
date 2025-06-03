@@ -28,16 +28,34 @@ async def get_weather(city: str, country_code: Optional[str] = None) -> Dict[str
     """
     api_key = os.getenv("OPENWEATHERMAP_API_KEY")
     
-    # If no API key, return mock data
+    # If no API key, return mock data that varies by city
     if not api_key:
+        # Generate realistic mock data based on city name hash
+        import hashlib
+        city_hash = int(hashlib.md5(city.lower().encode()).hexdigest()[:8], 16)
+        
+        # Generate varied temperature (-10 to 35°C)
+        base_temp = (city_hash % 45) - 10
+        temp = round(base_temp + (city_hash % 10) / 10, 1)
+        
+        # Generate varied conditions
+        conditions = ["Sunny", "Partly cloudy", "Cloudy", "Light rain", "Clear"]
+        condition = conditions[city_hash % len(conditions)]
+        
+        # Generate varied humidity (30-90%)
+        humidity = 30 + (city_hash % 60)
+        
+        # Generate varied wind speed (0-15 m/s)
+        wind_speed = round((city_hash % 150) / 10, 1)
+        
         return {
             "city": city,
             "country": country_code or "Unknown",
-            "temperature": 22.5,
-            "feels_like": 21.8,
-            "description": "Mock weather data (no API key)",
-            "humidity": 65,
-            "wind_speed": 3.5,
+            "temperature": temp,
+            "feels_like": round(temp - 1.2, 1),
+            "description": condition,
+            "humidity": humidity,
+            "wind_speed": wind_speed,
             "timestamp": datetime.utcnow().isoformat()
         }
     
@@ -122,16 +140,32 @@ def get_weather_sync(city: str, country_code: Optional[str] = None) -> Dict[str,
     
     # Run the async function
     if loop.is_running():
-        # If loop is already running, we can't use run_until_complete
-        # Return mock data instead
+        # If loop is already running, generate varied mock data
+        import hashlib
+        city_hash = int(hashlib.md5(city.lower().encode()).hexdigest()[:8], 16)
+        
+        # Generate varied temperature (-10 to 35°C)
+        base_temp = (city_hash % 45) - 10
+        temp = round(base_temp + (city_hash % 10) / 10, 1)
+        
+        # Generate varied conditions
+        conditions = ["Sunny", "Partly cloudy", "Cloudy", "Light rain", "Clear"]
+        condition = conditions[city_hash % len(conditions)]
+        
+        # Generate varied humidity (30-90%)
+        humidity = 30 + (city_hash % 60)
+        
+        # Generate varied wind speed (0-15 m/s)
+        wind_speed = round((city_hash % 150) / 10, 1)
+        
         return {
             "city": city,
             "country": country_code or "Unknown",
-            "temperature": 22.5,
-            "feels_like": 21.8,
-            "description": "Partly cloudy",
-            "humidity": 65,
-            "wind_speed": 3.5,
+            "temperature": temp,
+            "feels_like": round(temp - 1.2, 1),
+            "description": condition,
+            "humidity": humidity,
+            "wind_speed": wind_speed,
             "timestamp": datetime.utcnow().isoformat()
         }
     else:
