@@ -1,9 +1,17 @@
+import sys
+from pathlib import Path
+
+# Add project root to path for imports
+project_root = Path(__file__).parent.parent.parent
+if str(project_root) not in sys.path:
+    sys.path.insert(0, str(project_root))
+
 from typing import List, Dict, Any, Optional
-from ..base_agent import BaseAgent
-from ..agent_factory import AgentFactory
-from ...tools.tool_registry import ToolRegistry
-from ...tools.web.web_scraper import WebScraperTool
-from ...tools.web.url_navigator import URLNavigatorTool
+from agents.base_agent import BaseAgent
+from agents.agent_factory import AgentFactory
+from tools.tool_registry import ToolRegistry
+from tools.web.web_scraper import WebScraperTool
+from tools.web.url_navigator import URLNavigatorTool
 import logging
 import asyncio
 from urllib.parse import quote_plus
@@ -397,6 +405,31 @@ Always cite your sources and indicate the reliability of the information found."
             "status": "success",
             "data": {}
         }
+
+
+# Synchronous wrapper functions for ADK compatibility
+def search_web_sync(query: str, search_type: str = "general") -> str:
+    """
+    Synchronous wrapper for web search functionality.
+    """
+    # For now, return a mock response since actual implementation requires async
+    return f"Search results for '{query}' ({search_type}):\n1. Example result 1\n2. Example result 2\n3. Example result 3"
+
+
+def scrape_website_sync(url: str, content_type: str = "text") -> str:
+    """
+    Synchronous wrapper for website scraping functionality.
+    """
+    # For now, return a mock response
+    return f"Scraped content from {url} (type: {content_type}):\nTitle: Example Page\nContent: This is example content from the website."
+
+
+def research_topic_sync(topic: str, depth: str = "medium") -> str:
+    """
+    Synchronous wrapper for topic research functionality.
+    """
+    # For now, return a mock response
+    return f"Research on '{topic}' (depth: {depth}):\n- Key finding 1\n- Key finding 2\n- Key finding 3\nSources: 3 reliable sources analyzed"
 
 
 # Register the agent

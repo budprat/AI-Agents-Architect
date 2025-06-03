@@ -1,0 +1,21 @@
+# Minimal Requirements for ADK API Server
+# This file contains only the essential dependencies needed to run agents with ADK API server
+
+# Core Google ADK
+google-adk>=1.1.0
+
+# Web Framework (Required for API endpoints)
+fastapi>=0.115.0
+uvicorn>=0.34.0
+pydantic>=2.0,<3.0.0
+
+# Configuration
+python-dotenv>=1.0.0
+
+# Data Analysis (for data analysis agent)
+pandas>=2.1.0
+numpy>=1.26.0
+
+# Basic utilities
+typing-extensions>=4.8.0
+click>=8.1.8

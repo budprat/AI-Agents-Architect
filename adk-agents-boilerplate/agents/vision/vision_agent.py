@@ -1,12 +1,20 @@
+import sys
+from pathlib import Path
+
+# Add project root to path for imports
+project_root = Path(__file__).parent.parent.parent
+if str(project_root) not in sys.path:
+    sys.path.insert(0, str(project_root))
+
 from typing import List, Dict, Any, Optional, Union
 import base64
 import aiohttp
 from io import BytesIO
 from PIL import Image
 import logging
-from ..base_agent import BaseAgent
-from ..agent_factory import AgentFactory
-from ...common.models import AgentStatus
+from agents.base_agent import BaseAgent
+from agents.agent_factory import AgentFactory
+from common.models import AgentStatus
 
 logger = logging.getLogger(__name__)
 

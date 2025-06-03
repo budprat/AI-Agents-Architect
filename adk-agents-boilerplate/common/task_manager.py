@@ -1,7 +1,8 @@
 from typing import Dict, Any, Optional, List, AsyncGenerator
 from google.adk.agents import Agent
 from google.adk.runners import Runner
-from google.adk.services import ArtifactService, SessionService
+from google.adk.sessions import InMemorySessionService as SessionService
+from google.adk.artifacts import InMemoryArtifactService as ArtifactService
 import logging
 import json
 from datetime import datetime

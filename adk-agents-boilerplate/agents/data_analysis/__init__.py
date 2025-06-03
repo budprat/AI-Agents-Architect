@@ -1,3 +1,4 @@
-from .data_analysis_agent import DataAnalysisAgent
+# ADK-compatible data analysis agent module
+# The root_agent is exposed in agent.py for ADK compatibility
 
-__all__ = ["DataAnalysisAgent"]
+__all__ = []

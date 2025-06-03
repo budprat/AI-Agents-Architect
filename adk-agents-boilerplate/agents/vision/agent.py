@@ -3,64 +3,105 @@
 ADK-compatible Vision Agent
 
 This file exposes the vision agent as 'root_agent' for Google ADK's api_server.
+Uses hybrid approach to preserve advanced functionality while maintaining ADK compatibility.
 Usage: adk api_server agents/
 """
 
 import os
 import sys
 from pathlib import Path
+from typing import Dict, Any, List
+from google.adk.agents import Agent
+from google.adk.models.lite_llm import LiteLlm
+from dotenv import load_dotenv
 
 # Add parent directories to path
 sys.path.append(str(Path(__file__).parent.parent.parent))
 
-from agents.adk_adapter import ADKAdapter
-from agents.vision.vision_agent import VisionAgent
+# Load environment variables
+load_dotenv()
 
-# Create the ADK-compatible root_agent
-root_agent = ADKAdapter.create_hybrid_agent(
-    VisionAgent,
-    model=os.getenv("GOOGLE_MODEL", "gemini-1.5-flash"),
-    api_key=os.getenv("GOOGLE_API_KEY"),
-    enable_session=True,
-    enable_artifacts=True
-)
+def _create_image_analysis_tool(advanced_agent):
+    """Create image analysis tool from advanced agent"""
+    async def analyze_image(image_data: str, analysis_type: str = "general") -> str:
+        """Analyze images for objects, text, and content"""
+        try:
+            result = await advanced_agent._run_agent(f"Analyze image ({analysis_type}): {image_data[:100]}...", {}, "vision_session")
+            return result.get("message", "Image analysis completed")
+        except Exception as e:
+            return f"Error during image analysis: {str(e)}"
+    
+    return analyze_image
 
-# Optional: Add metadata for better discovery
-__agent_metadata__ = {
-    "name": "vision",
-    "description": "Multi-modal vision agent for image analysis and document processing",
-    "version": "1.0.0",
-    "capabilities": [
-        "image_analysis",
-        "object_detection",
-        "scene_understanding",
-        "document_processing",
-        "ocr_text_extraction",
-        "chart_analysis",
-        "visual_question_answering",
-        "pdf_processing"
-    ],
-    "supported_formats": [
-        "JPEG", "PNG", "WebP", "GIF", "BMP", "PDF", "TIFF"
-    ],
-    "tools": [
-        "image_analyzer",
-        "document_processor",
-        "ocr_tool",
-        "chart_analyzer"
-    ],
-    "examples": [
-        "Analyze this image and describe what you see",
-        "Extract text from this document image",
-        "What objects are in this photo?",
-        "Analyze the data in this chart image",
-        "Process this PDF and summarize its contents"
-    ],
-    "features": [
-        "Multi-language OCR",
-        "Advanced object recognition",
-        "Chart and graph interpretation",
-        "Document structure analysis",
-        "Visual reasoning capabilities"
-    ]
-}
+def _create_ocr_tool(advanced_agent):
+    """Create OCR text extraction tool"""
+    async def extract_text(image_data: str, language: str = "auto") -> str:
+        """Extract text from images using OCR"""
+        try:
+            result = await advanced_agent._run_agent(f"Extract text from image (language: {language}): {image_data[:100]}...", {}, "ocr_session")
+            return result.get("message", "Text extraction completed")
+        except Exception as e:
+            return f"Error during text extraction: {str(e)}"
+    
+    return extract_text
+
+def _create_document_processing_tool(advanced_agent):
+    """Create document processing tool"""
+    async def process_document(document_data: str, format_type: str = "auto") -> str:
+        """Process documents and PDFs for content extraction"""
+        try:
+            result = await advanced_agent._run_agent(f"Process document ({format_type}): {document_data[:100]}...", {}, "doc_session")
+            return result.get("message", "Document processing completed")
+        except Exception as e:
+            return f"Error during document processing: {str(e)}"
+    
+    return process_document
+
+def create_vision_agent():
+    """Create a vision agent compatible with ADK with full functionality"""
+    
+    # Import the full-featured vision agent
+    try:
+        from .vision_agent import VisionAgent
+    except ImportError:
+        from agents.vision.vision_agent import VisionAgent
+        
+        # Create instance of our advanced agent
+        advanced_agent = VisionAgent()
+        
+        # Define a LiteLlm instance for ADK compatibility
+        llm = LiteLlm(model="gemini/gemini-1.5-flash-latest", api_key=os.environ.get("GOOGLE_API_KEY"))
+
+        # Create ADK Agent but with tools from our advanced agent
+        vision_agent = Agent(
+            name="vision",
+            description="Multi-modal vision agent for image analysis and document processing",
+            model=llm,
+            instruction=advanced_agent.get_default_instruction(),
+            tools=[
+                _create_image_analysis_tool(advanced_agent),
+                _create_ocr_tool(advanced_agent),
+                _create_document_processing_tool(advanced_agent)
+            ]
+        )
+        
+        # Store reference to advanced agent for tool access
+        vision_agent._advanced_agent = advanced_agent
+        
+        return vision_agent
+        
+    except Exception as e:
+        print(f"Error creating advanced vision agent, falling back to basic: {e}")
+        
+        # Fallback to basic agent if advanced fails
+        llm = LiteLlm(model="gemini/gemini-1.5-flash-latest", api_key=os.environ.get("GOOGLE_API_KEY"))
+        
+        return Agent(
+            name="vision",
+            description="Basic vision agent",
+            model=llm,
+            instruction="You are a vision specialist. Help users analyze images, extract text, and process visual documents."
+        )
+
+# Expose root_agent for ADK
+root_agent = create_vision_agent()

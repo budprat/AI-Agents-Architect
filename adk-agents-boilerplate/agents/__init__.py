@@ -6,8 +6,10 @@ from .coordinator import CoordinatorAgent
 from .router import RouterAgent
 from .vision import VisionAgent
 from .web_research import WebResearchAgent
-from .data_analysis import DataAnalysisAgent
 from .agent_factory import AgentFactory
+
+# Note: DataAnalysisAgent is available via direct import from agents.data_analysis.data_analysis_agent
+# This avoids circular import issues with ADK agent loading
 
 __all__ = [
     "BaseAgent",
@@ -18,6 +20,5 @@ __all__ = [
     "RouterAgent",
     "VisionAgent",
     "WebResearchAgent",
-    "DataAnalysisAgent",
     "AgentFactory"
 ]

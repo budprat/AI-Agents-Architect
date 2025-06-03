@@ -3,61 +3,112 @@
 ADK-compatible Web Research Agent
 
 This file exposes the web research agent as 'root_agent' for Google ADK's api_server.
+Uses hybrid approach to preserve advanced functionality while maintaining ADK compatibility.
 Usage: adk api_server agents/
 """
 
 import os
 import sys
 from pathlib import Path
+from typing import Dict, Any, List
+from google.adk.agents import Agent
+from google.adk.models.lite_llm import LiteLlm
+from dotenv import load_dotenv
 
 # Add parent directories to path
 sys.path.append(str(Path(__file__).parent.parent.parent))
 
-from agents.adk_adapter import ADKAdapter
-from agents.web_research.web_research_agent import WebResearchAgent
+# Load environment variables
+load_dotenv()
 
-# Create the ADK-compatible root_agent
-root_agent = ADKAdapter.create_hybrid_agent(
-    WebResearchAgent,
-    model=os.getenv("GOOGLE_MODEL", "gemini-1.5-flash"),
-    api_key=os.getenv("GOOGLE_API_KEY"),
-    enable_session=True,
-    enable_artifacts=True
-)
+def _create_web_search_tool(advanced_agent):
+    """Create web search tool from advanced agent"""
+    def search_web(query: str, search_type: str = "general") -> str:
+        """Search the web for information"""
+        try:
+            # Import the synchronous search function from web_research_agent module
+            from agents.web_research.web_research_agent import search_web_sync
+            result = search_web_sync(query, search_type)
+            return result
+        except Exception as e:
+            return f"Error during web search: {str(e)}"
+    
+    return search_web
 
-# Optional: Add metadata for better discovery
-__agent_metadata__ = {
-    "name": "web_research",
-    "description": "Comprehensive web research agent with scraping and analysis capabilities",
-    "version": "1.0.0",
-    "capabilities": [
-        "web_scraping",
-        "content_extraction",
-        "web_search",
-        "url_analysis",
-        "browser_automation",
-        "content_summarization",
-        "competitor_analysis",
-        "market_research"
-    ],
-    "tools": [
-        "web_scraper",
-        "browser_tool", 
-        "url_navigator",
-        "content_analyzer"
-    ],
-    "examples": [
-        "Research Python web frameworks and compare features",
-        "Scrape product information from e-commerce sites",
-        "Find the latest news about artificial intelligence",
-        "Analyze competitor pricing strategies"
-    ],
-    "features": [
-        "Dynamic content handling",
-        "CSS selector support",
-        "Multi-page crawling",
-        "Content deduplication",
-        "Structured data extraction"
-    ],
-    "note": "Respects robots.txt and implements rate limiting"
-}
+def _create_scraping_tool(advanced_agent):
+    """Create web scraping tool"""
+    def scrape_website(url: str, content_type: str = "text") -> str:
+        """Scrape content from websites"""
+        try:
+            # Import the synchronous scraping function from web_research_agent module
+            from agents.web_research.web_research_agent import scrape_website_sync
+            result = scrape_website_sync(url, content_type)
+            return result
+        except Exception as e:
+            return f"Error during scraping: {str(e)}"
+    
+    return scrape_website
+
+def _create_research_tool(advanced_agent):
+    """Create comprehensive research tool"""
+    def research_topic(topic: str, depth: str = "medium") -> str:
+        """Conduct comprehensive research on topics"""
+        try:
+            # Import the synchronous research function from web_research_agent module
+            from agents.web_research.web_research_agent import research_topic_sync
+            result = research_topic_sync(topic, depth)
+            return result
+        except Exception as e:
+            return f"Error during research: {str(e)}"
+    
+    return research_topic
+
+def create_web_research_agent():
+    """Create a web research agent compatible with ADK with full functionality"""
+    
+    # Import the full-featured web research agent
+    try:
+        try:
+            from .web_research_agent import WebResearchAgent
+        except ImportError:
+            from agents.web_research.web_research_agent import WebResearchAgent
+        
+        # Create instance of our advanced agent
+        advanced_agent = WebResearchAgent()
+        
+        # Define a LiteLlm instance for ADK compatibility
+        llm = LiteLlm(model="gemini/gemini-1.5-flash-latest", api_key=os.environ.get("GOOGLE_API_KEY"))
+
+        # Create ADK Agent but with tools from our advanced agent
+        web_research_agent = Agent(
+            name="web_research",
+            description="Comprehensive web research agent with scraping and analysis capabilities",
+            model=llm,
+            instruction=advanced_agent.get_default_instruction(),
+            tools=[
+                _create_web_search_tool(advanced_agent),
+                _create_scraping_tool(advanced_agent),
+                _create_research_tool(advanced_agent)
+            ]
+        )
+        
+        # Store reference to advanced agent for tool access
+        web_research_agent._advanced_agent = advanced_agent
+        
+        return web_research_agent
+        
+    except Exception as e:
+        print(f"Error creating advanced web research agent, falling back to basic: {e}")
+        
+        # Fallback to basic agent if advanced fails
+        llm = LiteLlm(model="gemini/gemini-1.5-flash-latest", api_key=os.environ.get("GOOGLE_API_KEY"))
+        
+        return Agent(
+            name="web_research",
+            description="Basic web research agent",
+            model=llm,
+            instruction="You are a web research specialist. Help users search for information, analyze websites, and conduct comprehensive research."
+        )
+
+# Expose root_agent for ADK
+root_agent = create_web_research_agent()

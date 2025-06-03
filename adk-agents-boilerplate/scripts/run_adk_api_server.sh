@@ -112,8 +112,8 @@ if [ -n "$ADK_SESSION_DB_URL" ]; then
     ADK_CMD="$ADK_CMD --session-db-url $ADK_SESSION_DB_URL"
 fi
 
-# Add agents directory
-ADK_CMD="$ADK_CMD $AGENTS_PATH"
+# Add agents directory (use module name, not full path)
+ADK_CMD="$ADK_CMD $AGENTS_DIRECTORY"
 
 echo ""
 echo "=================================================="

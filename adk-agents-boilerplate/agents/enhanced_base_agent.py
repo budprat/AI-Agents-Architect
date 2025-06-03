@@ -12,9 +12,9 @@ import pickle
 from datetime import datetime, timedelta
 from abc import abstractmethod
 
-from .base_agent import BaseAgent
-from ..common.models import AgentRequest, AgentResponse, AgentStatus
-from ..common.dspy_optimization import (
+from agents.base_agent import BaseAgent
+from common.models import AgentRequest, AgentResponse, AgentStatus
+from common.dspy_optimization import (
     DSPyOptimizer, 
     DSPyAgentModule, 
     OptimizationResult

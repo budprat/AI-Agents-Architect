@@ -1,12 +1,13 @@
 from typing import List, Optional, Dict, Any, Callable
 from google.adk.agents import Agent
-from google.adk.services import ArtifactService, SessionService
+from google.adk.sessions import InMemorySessionService as SessionService
+from google.adk.artifacts import InMemoryArtifactService as ArtifactService
 import logging
 import os
 from abc import ABC, abstractmethod
-from ..common.models import AgentRequest, AgentResponse, AgentStatus
-from ..common.session import SessionManager
-from ..common.task_manager import TaskManager
+from common.models import AgentRequest, AgentResponse, AgentStatus
+from common.session import SessionManager
+from common.task_manager import TaskManager
 
 logger = logging.getLogger(__name__)
 

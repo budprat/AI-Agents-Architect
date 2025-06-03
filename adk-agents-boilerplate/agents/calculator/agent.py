@@ -3,64 +3,99 @@
 ADK-compatible Calculator Agent
 
 This file exposes the calculator agent as 'root_agent' for Google ADK's api_server.
-Also provides ADK API server endpoints (/run, /run_sse) for direct compatibility.
+Uses hybrid approach to preserve advanced functionality while maintaining ADK compatibility.
 Usage: adk api_server agents/
 """
 
 import os
 import sys
 from pathlib import Path
+from typing import Dict, Any, List
+from google.adk.agents import Agent
+from google.adk.models.lite_llm import LiteLlm
+from dotenv import load_dotenv
 
 # Add parent directories to path
 sys.path.append(str(Path(__file__).parent.parent.parent))
 
-from agents.adk_adapter import ADKAdapter
-from agents.calculator.calculator_agent import CalculatorAgent
-from common.adk_compatibility import add_adk_endpoints
-from fastapi import FastAPI
+# Load environment variables
+load_dotenv()
 
-# Create calculator agent instance
-calculator_agent = CalculatorAgent()
+def _create_calculation_tool(advanced_agent):
+    """Create calculation tool from advanced agent"""
+    def calculate(expression: str) -> str:
+        """Perform mathematical calculations"""
+        try:
+            # Import the calculate function from calculator_agent module
+            from agents.calculator.calculator_agent import calculate as calc_function
+            result = calc_function(expression)
+            return f"The result is: {result}"
+        except Exception as e:
+            return f"Error during calculation: {str(e)}"
+    
+    return calculate
 
-# Create the ADK-compatible root_agent
-root_agent = ADKAdapter.create_hybrid_agent(
-    CalculatorAgent,
-    model=os.getenv("GOOGLE_MODEL", "gemini-1.5-flash"),
-    api_key=os.getenv("GOOGLE_API_KEY"),
-    enable_session=True,
-    enable_artifacts=True
-)
+def _create_solver_tool(advanced_agent):
+    """Create equation solver tool"""
+    def solve_equation(equation: str) -> str:
+        """Solve mathematical equations"""
+        try:
+            # For now, use the calculate function for solving
+            from agents.calculator.calculator_agent import calculate
+            result = calculate(equation)
+            return f"Solution: {result}"
+        except Exception as e:
+            return f"Error solving equation: {str(e)}"
+    
+    return solve_equation
 
-# Create FastAPI app with ADK endpoints for standalone usage
-app = FastAPI(
-    title="Calculator Agent - ADK Compatible",
-    description="Mathematical calculation agent with ADK API server compatibility",
-    version="1.0.0"
-)
+def create_calculator_agent():
+    """Create a calculator agent compatible with ADK with full functionality"""
+    
+    # Import the full-featured calculator agent
+    try:
+        # Try relative import first (when loaded by ADK from agents dir)
+        try:
+            from .calculator_agent import CalculatorAgent
+        except ImportError:
+            # Fall back to absolute import (when loaded from project root)
+            from agents.calculator.calculator_agent import CalculatorAgent
+        
+        # Create instance of our advanced agent
+        advanced_agent = CalculatorAgent()
+        
+        # Define a LiteLlm instance for ADK compatibility
+        llm = LiteLlm(model="gemini/gemini-1.5-flash-latest", api_key=os.environ.get("GOOGLE_API_KEY"))
 
-# Add ADK endpoints (/run, /run_sse, session management)
-add_adk_endpoints(app, "calculator", calculator_agent)
+        # Create ADK Agent but with tools from our advanced agent
+        calculator_agent = Agent(
+            name="calculator",
+            description="Mathematical calculation agent with advanced computational capabilities",
+            model=llm,
+            instruction=advanced_agent.get_default_instruction(),
+            tools=[
+                _create_calculation_tool(advanced_agent),
+                _create_solver_tool(advanced_agent)
+            ]
+        )
+        
+        # Store reference to advanced agent for tool access
+        calculator_agent._advanced_agent = advanced_agent
+        
+        return calculator_agent
+        
+    except Exception as e:
+        print(f"Error creating advanced calculator agent, falling back to basic: {e}")
+        
+        # Fallback to basic agent if advanced fails
+        llm = LiteLlm(model="gemini/gemini-1.5-flash-latest", api_key=os.environ.get("GOOGLE_API_KEY"))
+        
+        return Agent(
+            name="calculator",
+            description="Basic calculator agent",
+            model=llm,
+            instruction="You are a mathematical calculation specialist. Help users with arithmetic, algebra, calculus, and other mathematical computations."
+        )
 
-# Add health check
-@app.get("/health")
-async def health():
-    return {"status": "healthy", "agent": "calculator", "mode": "adk_compatible"}
-
-# Optional: Add metadata for better discovery
-__agent_metadata__ = {
-    "name": "calculator",
-    "description": "Mathematical calculation agent with advanced computational capabilities",
-    "version": "1.0.0",
-    "capabilities": [
-        "arithmetic",
-        "algebra", 
-        "calculus",
-        "trigonometry",
-        "statistics"
-    ],
-    "examples": [
-        "Calculate 25% of 180",
-        "What is the square root of 144?",
-        "Solve x^2 + 5x + 6 = 0"
-    ]
-}
+# Expose root_agent for ADK
+root_agent = create_calculator_agent()

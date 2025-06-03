@@ -1,10 +1,18 @@
+import sys
+from pathlib import Path
+
+# Add project root to path for imports
+project_root = Path(__file__).parent.parent.parent
+if str(project_root) not in sys.path:
+    sys.path.insert(0, str(project_root))
+
 from typing import List, Dict, Any, Optional
 from google.adk.agents import Agent
-from ..base_agent import BaseAgent
-from ..agent_factory import AgentFactory
-from ..calculator import CalculatorAgent
-from ..weather import WeatherAgent
-from ..translator import TranslatorAgent
+from agents.base_agent import BaseAgent
+from agents.agent_factory import AgentFactory
+from agents.calculator import CalculatorAgent
+from agents.weather import WeatherAgent
+from agents.translator import TranslatorAgent
 import logging
 
 logger = logging.getLogger(__name__)

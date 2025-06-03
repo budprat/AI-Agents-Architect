@@ -1,8 +1,16 @@
+import sys
+from pathlib import Path
+
+# Add project root to path for imports
+project_root = Path(__file__).parent.parent.parent
+if str(project_root) not in sys.path:
+    sys.path.insert(0, str(project_root))
+
 from typing import List, Dict, Any, Optional
 import re
 from datetime import datetime
-from ..base_agent import BaseAgent
-from ..agent_factory import AgentFactory
+from agents.base_agent import BaseAgent
+from agents.agent_factory import AgentFactory
 
 
 # Simple translation dictionary for demo purposes

@@ -17,7 +17,10 @@
       "Bash(python:*)",
       "Bash(source:*)",
       "Bash(pip install:*)",
-      "Bash(timeout:*)"
+      "Bash(timeout:*)",
+      "Bash(rm:*)",
+      "WebFetch(domain:ai.google.dev)",
+      "Bash(./scripts/run_adk_api_server.sh:*)"
     ],
     "deny": []
   }

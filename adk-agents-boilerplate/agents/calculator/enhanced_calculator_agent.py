@@ -12,7 +12,7 @@ from datetime import datetime
 from .calculator_agent import calculate, format_number
 from ..enhanced_base_agent import EnhancedBaseAgent
 from ..agent_factory import AgentFactory
-from ...common.dspy_optimization import CalculatorModule, CalculatorSignature
+from common.dspy_optimization import CalculatorModule, CalculatorSignature
 
 
 class EnhancedCalculatorAgent(EnhancedBaseAgent):

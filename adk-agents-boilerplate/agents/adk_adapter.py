@@ -14,16 +14,9 @@ from pathlib import Path
 # Add parent directory to path
 sys.path.append(str(Path(__file__).parent.parent))
 
-try:
-    from google.adk.agents import Agent as ADKAgent
-    from google.adk.services import ArtifactService, SessionService
-except ImportError:
-    # Fallback for when google.adk is not installed
-    print("Warning: google.adk not installed. Using mock implementation.")
-    from unittest.mock import Mock
-    ADKAgent = Mock
-    ArtifactService = Mock
-    SessionService = Mock
+from google.adk.agents import Agent as ADKAgent
+from google.adk.sessions import InMemorySessionService as SessionService
+from google.adk.artifacts import InMemoryArtifactService as ArtifactService
 
 
 class ADKAdapter:
@@ -47,7 +40,7 @@ class ADKAdapter:
         Args:
             agent_class: The custom agent class (e.g., CalculatorAgent)
             model: The model to use (defaults to environment variable or gemini-1.5-flash)
-            api_key: The API key (defaults to environment variable)
+            api_key: The API key (defaults to environment variable) - NOTE: not passed to ADKAgent
             **kwargs: Additional arguments to pass to the agent
             
         Returns:
@@ -57,7 +50,7 @@ class ADKAdapter:
         model = model or os.getenv("GOOGLE_MODEL", "gemini-1.5-flash")
         api_key = api_key or os.getenv("GOOGLE_API_KEY")
         
-        # Create instance of our custom agent
+        # Create instance of our custom agent (don't pass api_key to custom agent)
         custom_agent = agent_class(**kwargs)
         
         # Extract tools from the custom agent
@@ -65,14 +58,13 @@ class ADKAdapter:
         if hasattr(custom_agent, 'tools'):
             tools = custom_agent.tools
         
-        # Create ADK-compatible agent
+        # Create ADK-compatible agent (api_key is handled by ADK internally)
         adk_agent = ADKAgent(
             name=custom_agent.name,
             description=custom_agent.description,
             model=model,
             instruction=custom_agent.get_default_instruction(),
-            tools=tools,
-            api_key=api_key
+            tools=tools
         )
         
         # Store reference to custom agent for advanced features

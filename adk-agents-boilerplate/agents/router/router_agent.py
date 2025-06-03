@@ -1,8 +1,17 @@
+import sys
+from pathlib import Path
+
+# Add project root to path for imports
+project_root = Path(__file__).parent.parent.parent
+if str(project_root) not in sys.path:
+    sys.path.insert(0, str(project_root))
+
 from typing import List, Dict, Any, Optional, Tuple
 from google.adk.agents import Agent
-from ..base_agent import BaseAgent
-from ..agent_factory import AgentFactory
-from ...tools.tool_registry import ToolRegistry
+from agents.base_agent import BaseAgent
+from agents.agent_factory import AgentFactory
+from common.models import AgentStatus
+from tools.tool_registry import ToolRegistry
 import logging
 import asyncio
 import re

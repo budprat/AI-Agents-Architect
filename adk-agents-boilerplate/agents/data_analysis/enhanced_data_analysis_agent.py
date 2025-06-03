@@ -22,9 +22,9 @@ from .dspy_data_analysis_module import (
 )
 
 # Configuration and optimization
-from ...config.dspy_config import get_dspy_config
-from ...common.dspy_optimization import DSPyOptimizer, OptimizationResult
-from ...common.evaluation_framework import TestCase
+from config.dspy_config import get_dspy_config
+from common.dspy_optimization import DSPyOptimizer, OptimizationResult
+from common.evaluation_framework import TestCase
 
 # DSPy imports
 try:
