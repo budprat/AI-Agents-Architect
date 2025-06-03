@@ -23,14 +23,13 @@ load_dotenv()
 
 def _create_analysis_tool(advanced_agent):
     """Create data analysis tool from advanced agent"""
-    async def analyze_data(data: str, analysis_type: str = "descriptive") -> str:
+    def analyze_data(data: str, analysis_type: str = "descriptive") -> str:
         """Analyze data with specified type (descriptive, statistical, predictive, exploratory)"""
         try:
-            result = await advanced_agent.analyze_data(data, analysis_type)
-            if result.get("success"):
-                return advanced_agent._format_analysis_response(result)
-            else:
-                return f"Analysis failed: {result.get('error', 'Unknown error')}"
+            # Import the synchronous analyze function
+            from agents.data_analysis.data_analysis_agent import analyze_data_sync
+            result = analyze_data_sync(data, analysis_type)
+            return result
         except Exception as e:
             return f"Error during analysis: {str(e)}"
     
@@ -38,14 +37,13 @@ def _create_analysis_tool(advanced_agent):
 
 def _create_statistical_tool(advanced_agent):
     """Create statistical analysis tool"""
-    async def statistical_analysis(data: str) -> str:
+    def statistical_analysis(data: str) -> str:
         """Perform detailed statistical analysis including correlations and distributions"""
         try:
-            result = await advanced_agent.analyze_data(data, "statistical")
-            if result.get("success"):
-                return advanced_agent._format_analysis_response(result)
-            else:
-                return f"Statistical analysis failed: {result.get('error', 'Unknown error')}"
+            # Import the synchronous analyze function
+            from agents.data_analysis.data_analysis_agent import analyze_data_sync
+            result = analyze_data_sync(data, "statistical")
+            return result
         except Exception as e:
             return f"Error during statistical analysis: {str(e)}"
     
@@ -53,15 +51,12 @@ def _create_statistical_tool(advanced_agent):
 
 def _create_data_processing_tool(advanced_agent):
     """Create data processing tool"""
-    async def process_data(data: str, operation: str = "clean") -> str:
+    def process_data(data: str, operation: str = "clean") -> str:
         """Process and clean data (operations: clean, transform, enhance)"""
         try:
-            parsed_data = advanced_agent._parse_data(data)
-            if parsed_data:
-                df = advanced_agent._to_dataframe(parsed_data)
-                return f"Data processed successfully. Shape: {df.shape}, Columns: {list(df.columns)}"
-            else:
-                return "Failed to parse data. Please provide data in JSON or CSV format."
+            from agents.data_analysis.data_analysis_agent import process_data_sync
+            result = process_data_sync(data, operation)
+            return result
         except Exception as e:
             return f"Error processing data: {str(e)}"
     
@@ -69,28 +64,12 @@ def _create_data_processing_tool(advanced_agent):
 
 def _create_visualization_tool(advanced_agent):
     """Create data visualization insights tool"""
-    async def generate_insights(data: str) -> str:
+    def generate_insights(data: str) -> str:
         """Generate data insights and visualization recommendations"""
         try:
-            result = await advanced_agent.analyze_data(data, "exploratory")
-            if result.get("success"):
-                insights = []
-                results = result["results"]
-                
-                # Data quality insights
-                if "data_quality" in results:
-                    quality = results["data_quality"]
-                    insights.append(f"Data Quality: {quality['completeness']:.1%} complete, {quality['duplicate_rows']} duplicates")
-                
-                # Correlation insights
-                if "strong_correlations" in results and results["strong_correlations"]:
-                    insights.append("Strong correlations found between variables")
-                    for corr in results["strong_correlations"][:3]:
-                        insights.append(f"  {corr['var1']} ↔ {corr['var2']}: {corr['correlation']:.2f}")
-                
-                return "Data Insights:\n" + "\n".join(insights) if insights else "Basic data structure analyzed"
-            else:
-                return f"Insight generation failed: {result.get('error', 'Unknown error')}"
+            from agents.data_analysis.data_analysis_agent import generate_insights_sync
+            result = generate_insights_sync(data)
+            return result
         except Exception as e:
             return f"Error generating insights: {str(e)}"
     
@@ -101,9 +80,10 @@ def create_data_analysis_agent():
     
     # Import the full-featured data analysis agent
     try:
-        from .data_analysis_agent import DataAnalysisAgent
-    except ImportError:
-        from agents.data_analysis.data_analysis_agent import DataAnalysisAgent
+        try:
+            from .data_analysis_agent import DataAnalysisAgent
+        except ImportError:
+            from agents.data_analysis.data_analysis_agent import DataAnalysisAgent
         
         # Create instance of our advanced agent
         advanced_agent = DataAnalysisAgent()

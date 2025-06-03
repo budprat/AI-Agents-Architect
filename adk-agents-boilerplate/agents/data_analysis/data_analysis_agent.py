@@ -543,5 +543,105 @@ Always explain your analysis approach and any assumptions made."""
         return response
 
 
+# Synchronous wrapper functions for ADK compatibility
+def analyze_data_sync(data: str, analysis_type: str = "descriptive") -> str:
+    """
+    Synchronous wrapper for data analysis functionality.
+    """
+    import asyncio
+    import json
+    import numpy as np
+    import pandas as pd
+    
+    try:
+        # Create agent instance
+        agent = DataAnalysisAgent()
+        
+        # Parse the data
+        parsed_data = agent._parse_data(data)
+        if not parsed_data:
+            return "Failed to parse data. Please provide data in JSON or CSV format."
+        
+        # Convert to DataFrame
+        df = agent._to_dataframe(parsed_data)
+        
+        # Perform synchronous analysis based on type
+        if analysis_type == "descriptive" or analysis_type == "statistical":
+            # Basic statistics
+            stats = df.describe()
+            response = f"Data Analysis Results ({analysis_type} analysis):\n\n"
+            response += "Summary Statistics:\n"
+            
+            for col in df.columns:
+                if df[col].dtype in ['int64', 'float64']:
+                    response += f"\n{col}:\n"
+                    response += f"  Mean: {df[col].mean():.2f}\n"
+                    response += f"  Median: {df[col].median():.2f}\n"
+                    response += f"  Std Dev: {df[col].std():.2f}\n"
+                    response += f"  Range: [{df[col].min():.2f}, {df[col].max():.2f}]\n"
+            
+            # Data quality
+            response += f"\nData Quality:\n"
+            response += f"  Total rows: {len(df)}\n"
+            response += f"  Duplicate rows: {df.duplicated().sum()}\n"
+            response += f"  Missing values: {df.isnull().sum().sum()}\n"
+            
+            return response
+            
+        elif analysis_type == "exploratory":
+            # Basic insights
+            insights = []
+            insights.append(f"Dataset has {len(df)} rows and {len(df.columns)} columns")
+            
+            # Check for numeric columns
+            numeric_cols = df.select_dtypes(include=[np.number]).columns
+            if len(numeric_cols) > 0:
+                insights.append(f"Found {len(numeric_cols)} numeric columns")
+                
+                # Check for outliers (simple method using IQR)
+                for col in numeric_cols:
+                    Q1 = df[col].quantile(0.25)
+                    Q3 = df[col].quantile(0.75)
+                    IQR = Q3 - Q1
+                    outliers = ((df[col] < (Q1 - 1.5 * IQR)) | (df[col] > (Q3 + 1.5 * IQR))).sum()
+                    if outliers > 0:
+                        insights.append(f"  {col} has {outliers} potential outliers")
+            
+            return "Data Insights:\n" + "\n".join(insights)
+            
+        else:
+            return f"Analysis type '{analysis_type}' not fully implemented in sync mode"
+            
+    except Exception as e:
+        return f"Error during analysis: {str(e)}"
+
+
+def process_data_sync(data: str, operation: str = "clean") -> str:
+    """
+    Synchronous wrapper for data processing functionality.
+    """
+    try:
+        # Create agent instance
+        agent = DataAnalysisAgent()
+        
+        # Parse the data
+        parsed_data = agent._parse_data(data)
+        if parsed_data:
+            df = agent._to_dataframe(parsed_data)
+            return f"Data processed successfully. Shape: {df.shape}, Columns: {list(df.columns)}"
+        else:
+            return "Failed to parse data. Please provide data in JSON or CSV format."
+    except Exception as e:
+        return f"Error processing data: {str(e)}"
+
+
+def generate_insights_sync(data: str) -> str:
+    """
+    Synchronous wrapper for insights generation functionality.
+    """
+    # Use the synchronous analyze_data function with exploratory type
+    return analyze_data_sync(data, "exploratory")
+
+
 # Register the agent
 AgentFactory.register("data_analysis", DataAnalysisAgent)
