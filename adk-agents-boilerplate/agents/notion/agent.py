@@ -69,5 +69,18 @@ def create_notion_agent():
             tools=[],
         )
 
-# Expose root_agent for ADK
-root_agent = create_notion_agent()
+# Import alternative implementations
+try:
+    from .agent_minimal import create_minimal_notion_agent
+    print("✅ Using minimal Notion agent (function-based tools)")
+    root_agent = create_minimal_notion_agent()
+except Exception as e:
+    print(f"❌ Minimal agent failed: {e}")
+    try:
+        from .agent_simple import create_simple_notion_agent
+        print("✅ Using simple Notion agent (bypasses MCP schema issues)")
+        root_agent = create_simple_notion_agent()
+    except Exception as e2:
+        print(f"❌ Simple agent also failed: {e2}")
+        # Fallback to original (will have MCP issues but at least loads)
+        root_agent = create_notion_agent()

@@ -1,0 +1,9 @@
+{
+  "appName": "notion",
+  "userId": "test-user",
+  "sessionId": "b326c4fa-270f-4b71-9f4f-7a5f715e57e0",
+  "newMessage": {
+    "role": "user",
+    "parts": [{"text": "What features are available? Can you show me help?"}]
+  }
+}

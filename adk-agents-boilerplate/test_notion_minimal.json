@@ -1,0 +1,9 @@
+{
+  "appName": "notion",
+  "userId": "test-user",
+  "sessionId": "0612f83f-9c27-4f43-a05a-ba7020c1bc54",
+  "newMessage": {
+    "role": "user",
+    "parts": [{"text": "Hello! Can you help me search for pages about 'project planning' in my Notion workspace?"}]
+  }
+}

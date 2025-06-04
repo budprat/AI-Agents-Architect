@@ -6,7 +6,9 @@
           "-y",
           "@supabase/mcp-server-supabase@latest",
           "--access-token",
-          "sbp_dfe45896d0f28f95526bd572ea38f4e57ed4bb81"
+          "sbp_dfe45896d0f28f95526bd572ea38f4e57ed4bb81",
+          "--project-ref",
+          "clvnttpnofghgolxkrqx"
         ]
       },
       "puppeteer": {

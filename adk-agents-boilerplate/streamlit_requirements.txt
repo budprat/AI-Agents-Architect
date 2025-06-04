@@ -1,0 +1,11 @@
+# Streamlit App Requirements for Notion Agent Chat
+# Install with: pip install -r streamlit_requirements.txt
+
+streamlit>=1.28.0
+requests>=2.31.0
+uuid
+datetime
+
+# Optional: For enhanced UI features
+plotly>=5.15.0
+pandas>=2.0.0
