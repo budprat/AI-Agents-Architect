@@ -9,6 +9,7 @@ venv/
 ENV/
 .venv
 
+.mcp.json
 # IDE
 .vscode/
 .idea/

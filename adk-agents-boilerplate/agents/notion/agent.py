@@ -44,8 +44,8 @@ NOTION_MCP_HEADERS = json.dumps(
 
 def create_notion_agent():
     """Create a Notion agent with MCP integration"""
-    try:
-        return Agent(
+    
+    return Agent(
             model="gemini-2.0-flash",
             name="Notion_Agent",
             instruction=NOTION_PROMPT,
@@ -58,29 +58,21 @@ def create_notion_agent():
                     )
                 ),
             ],
-        )
-    except Exception as e:
-        print(f"Error creating MCP Notion agent: {e}")
-        # Fallback to basic agent without MCP
-        return Agent(
-            model="gemini-2.0-flash",
-            name="Notion_Agent_Basic",
-            instruction="You are a Notion workspace specialist. Help users with Notion-related tasks. Note: MCP integration is not available.",
-            tools=[],
-        )
+    )
+    
 
 # Import alternative implementations
-try:
-    from .agent_minimal import create_minimal_notion_agent
-    print("✅ Using minimal Notion agent (function-based tools)")
-    root_agent = create_minimal_notion_agent()
-except Exception as e:
-    print(f"❌ Minimal agent failed: {e}")
-    try:
-        from .agent_simple import create_simple_notion_agent
-        print("✅ Using simple Notion agent (bypasses MCP schema issues)")
-        root_agent = create_simple_notion_agent()
-    except Exception as e2:
-        print(f"❌ Simple agent also failed: {e2}")
+#try:
+    #from .agent_minimal import create_minimal_notion_agent
+    #print("✅ Using minimal Notion agent (function-based tools)")
+    #root_agent = create_minimal_notion_agent()
+#except Exception as e:
+    #print(f"❌ Minimal agent failed: {e}")
+    #try:
+        #from .agent_simple import create_simple_notion_agent
+        #print("✅ Using simple Notion agent (bypasses MCP schema issues)")
+        #root_agent = create_simple_notion_agent()
+    #except Exception as e2:
+        #print(f"❌ Simple agent also failed: {e2}")
         # Fallback to original (will have MCP issues but at least loads)
-        root_agent = create_notion_agent()
+root_agent = create_notion_agent()

@@ -41,16 +41,21 @@ class NotionChatApp:
             st.session_state.messages = []
         if "agent_connected" not in st.session_state:
             st.session_state.agent_connected = False
-        if "api_key_set" not in st.session_state:
-            st.session_state.api_key_set = False
     
     def check_adk_server_status(self) -> bool:
         """Check if ADK API server is running"""
         try:
-            response = requests.get(f"{ADK_API_BASE_URL}/apps", timeout=5)
-            return response.status_code == 200
+            # Try root endpoint first (returns 404 but server is responding)
+            response = requests.get(f"{ADK_API_BASE_URL}/", timeout=5)
+            # Server is running if we get any valid HTTP response (even 404)
+            return response.status_code in [200, 404]
         except requests.exceptions.RequestException:
-            return False
+            # Try alternative endpoint
+            try:
+                response = requests.get(f"{ADK_API_BASE_URL}/apps", timeout=5)
+                return response.status_code in [200, 404]
+            except requests.exceptions.RequestException:
+                return False
     
     def create_session(self) -> Optional[str]:
         """Create a new session with the Notion agent"""
@@ -151,21 +156,6 @@ class NotionChatApp:
                 st.session_state.messages = []
                 st.rerun()
             
-            # Notion API Key status
-            st.subheader("Notion API Configuration")
-            api_key_hint = st.text_input(
-                "NOTION_API_KEY (optional)",
-                type="password",
-                placeholder="secret_xxx...",
-                help="Set your Notion API key for full functionality"
-            )
-            
-            if api_key_hint:
-                st.session_state.api_key_set = True
-                st.success("✅ API Key provided")
-            else:
-                st.session_state.api_key_set = False
-                st.info("💡 App will work in demo mode without API key")
             
             # Quick actions
             st.subheader("Quick Actions")
@@ -188,7 +178,7 @@ class NotionChatApp:
             - 🗄️ Query databases  
             - ❓ Get help and guidance
             
-            **Note:** Set NOTION_API_KEY environment variable for full functionality.
+            **Note:** Configure NOTION_API_KEY in .env file for full functionality.
             """)
     
     def add_quick_message(self, message: str):
@@ -313,11 +303,6 @@ class NotionChatApp:
             else:
                 st.error("🤖 Agent: Disconnected")
             
-            # API key status
-            if st.session_state.api_key_set:
-                st.success("🔑 API Key: Set")
-            else:
-                st.warning("🔑 API Key: Demo Mode")
             
             # Session status
             if st.session_state.session_id:
