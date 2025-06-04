@@ -52,12 +52,12 @@ def main():
         "adk", "api_server",
         "--port", str(config.server.port),
         "--host", config.server.host,
-        "--log-level", config.server.log_level.lower()
+        "--log_level", config.server.log_level.lower()
     ]
     
     # Add session database if configured
     if config.server.session_db_url:
-        cmd.extend(["--session-db-url", config.server.session_db_url])
+        cmd.extend(["--session_db_url", config.server.session_db_url])
     
     # Add agents directory
     cmd.append(str(agents_dir))

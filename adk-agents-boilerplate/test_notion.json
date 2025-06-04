@@ -1,0 +1,9 @@
+{
+  "appName": "notion",
+  "userId": "test-user",
+  "sessionId": "a0facfbf-9435-41b8-a548-c987b2fa015d",
+  "newMessage": {
+    "role": "user",
+    "parts": [{"text": "Hello! Can you help me create a new page in Notion?"}]
+  }
+}

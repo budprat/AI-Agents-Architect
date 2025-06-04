@@ -1,0 +1,9 @@
+{
+  "appName": "calculator",
+  "userId": "test-user",
+  "sessionId": "d196f730-fcfe-4dd8-a617-705814e603d4",
+  "newMessage": {
+    "role": "user",
+    "parts": [{"text": "Calculate 2+2"}]
+  }
+}

@@ -97,7 +97,7 @@ class ADKConfig(BaseModel):
     agents_directory: str = Field(default="agents", description="Directory containing agents")
     enabled_agents: List[str] = Field(default_factory=lambda: [
         "calculator", "weather", "translator", "coordinator", 
-        "router", "data_analysis", "web_research", "vision"
+        "router", "data_analysis", "web_research", "vision", "notion"
     ], description="List of enabled agents")
     
     # Advanced settings
