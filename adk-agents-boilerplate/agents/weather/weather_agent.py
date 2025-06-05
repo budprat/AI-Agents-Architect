@@ -28,35 +28,19 @@ async def get_weather(city: str, country_code: Optional[str] = None) -> Dict[str
     """
     api_key = os.getenv("OPENWEATHERMAP_API_KEY")
     
-    # If no API key, return mock data that varies by city
+    # If no API key, return error message
     if not api_key:
-        # Generate realistic mock data based on city name hash
-        import hashlib
-        city_hash = int(hashlib.md5(city.lower().encode()).hexdigest()[:8], 16)
-        
-        # Generate varied temperature (-10 to 35°C)
-        base_temp = (city_hash % 45) - 10
-        temp = round(base_temp + (city_hash % 10) / 10, 1)
-        
-        # Generate varied conditions
-        conditions = ["Sunny", "Partly cloudy", "Cloudy", "Light rain", "Clear"]
-        condition = conditions[city_hash % len(conditions)]
-        
-        # Generate varied humidity (30-90%)
-        humidity = 30 + (city_hash % 60)
-        
-        # Generate varied wind speed (0-15 m/s)
-        wind_speed = round((city_hash % 150) / 10, 1)
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.error("Weather API: Functionality Not Supported - OPENWEATHERMAP_API_KEY environment variable not set")
         
         return {
+            "error": "Weather functionality not supported - API key required",
+            "message": "Weather data retrieval requires a valid OpenWeatherMap API key. Please set the OPENWEATHERMAP_API_KEY environment variable.",
             "city": city,
             "country": country_code or "Unknown",
-            "temperature": temp,
-            "feels_like": round(temp - 1.2, 1),
-            "description": condition,
-            "humidity": humidity,
-            "wind_speed": wind_speed,
-            "timestamp": datetime.utcnow().isoformat()
+            "timestamp": datetime.utcnow().isoformat(),
+            "status": "functionality_not_supported"
         }
     
     # Build location query
@@ -108,20 +92,30 @@ async def get_forecast(city: str, days: int = 5) -> List[Dict[str, Any]]:
     """
     api_key = os.getenv("OPENWEATHERMAP_API_KEY")
     
-    # If no API key, return mock data
+    # If no API key, return error message
     if not api_key:
-        forecast = []
-        for i in range(min(days, 5)):
-            forecast.append({
-                "date": f"Day {i+1}",
-                "temperature": 20 + i,
-                "description": "Mock forecast",
-                "humidity": 60 + i * 2
-            })
-        return forecast
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.error("Weather Forecast API: Functionality Not Supported - OPENWEATHERMAP_API_KEY environment variable not set")
+        
+        return [{
+            "error": "Weather forecast functionality not supported - API key required",
+            "message": "Weather forecast requires a valid OpenWeatherMap API key. Please set the OPENWEATHERMAP_API_KEY environment variable.",
+            "city": city,
+            "requested_days": days,
+            "timestamp": datetime.utcnow().isoformat(),
+            "status": "functionality_not_supported"
+        }]
     
     # Real implementation would call forecast API
-    return [{"message": "Forecast API implementation needed"}]
+    logger = logging.getLogger(__name__)
+    logger.error("Weather Forecast API: Functionality Not Supported - Forecast API implementation not available")
+    return [{
+        "error": "Weather forecast functionality not implemented",
+        "message": "The forecast API endpoint is not yet implemented. Only current weather is available.",
+        "city": city,
+        "status": "not_implemented"
+    }]
 
 
 # Synchronous wrapper functions for ADK compatibility
@@ -140,33 +134,18 @@ def get_weather_sync(city: str, country_code: Optional[str] = None) -> Dict[str,
     
     # Run the async function
     if loop.is_running():
-        # If loop is already running, generate varied mock data
-        import hashlib
-        city_hash = int(hashlib.md5(city.lower().encode()).hexdigest()[:8], 16)
-        
-        # Generate varied temperature (-10 to 35°C)
-        base_temp = (city_hash % 45) - 10
-        temp = round(base_temp + (city_hash % 10) / 10, 1)
-        
-        # Generate varied conditions
-        conditions = ["Sunny", "Partly cloudy", "Cloudy", "Light rain", "Clear"]
-        condition = conditions[city_hash % len(conditions)]
-        
-        # Generate varied humidity (30-90%)
-        humidity = 30 + (city_hash % 60)
-        
-        # Generate varied wind speed (0-15 m/s)
-        wind_speed = round((city_hash % 150) / 10, 1)
+        # If loop is already running, return error
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.error("Weather API Sync: Functionality Not Supported - Cannot run async function in already running event loop")
         
         return {
+            "error": "Weather functionality not supported in sync mode with running event loop",
+            "message": "Unable to fetch weather data when event loop is already running. Use async version or ensure no event loop is running.",
             "city": city,
             "country": country_code or "Unknown",
-            "temperature": temp,
-            "feels_like": round(temp - 1.2, 1),
-            "description": condition,
-            "humidity": humidity,
-            "wind_speed": wind_speed,
-            "timestamp": datetime.utcnow().isoformat()
+            "timestamp": datetime.utcnow().isoformat(),
+            "status": "functionality_not_supported"
         }
     else:
         return loop.run_until_complete(get_weather(city, country_code))
@@ -187,16 +166,19 @@ def get_forecast_sync(city: str, days: int = 5) -> List[Dict[str, Any]]:
     
     # Run the async function
     if loop.is_running():
-        # If loop is already running, return mock data
-        forecast = []
-        for i in range(min(days, 5)):
-            forecast.append({
-                "date": f"Day {i+1}",
-                "temperature": 20 + i,
-                "description": "Partly cloudy",
-                "humidity": 60 + i * 2
-            })
-        return forecast
+        # If loop is already running, return error
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.error("Weather Forecast API Sync: Functionality Not Supported - Cannot run async function in already running event loop")
+        
+        return [{
+            "error": "Weather forecast functionality not supported in sync mode with running event loop",
+            "message": "Unable to fetch forecast data when event loop is already running. Use async version or ensure no event loop is running.",
+            "city": city,
+            "requested_days": days,
+            "timestamp": datetime.utcnow().isoformat(),
+            "status": "functionality_not_supported"
+        }]
     else:
         return loop.run_until_complete(get_forecast(city, days))
 

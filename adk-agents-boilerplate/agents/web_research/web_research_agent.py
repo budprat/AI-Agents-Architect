@@ -32,9 +32,15 @@ class WebResearchAgent(BaseAgent):
             **kwargs
         )
         
-        # Initialize tools
-        self.web_scraper = ToolRegistry.get("web_scraper") or WebScraperTool()
-        self.url_navigator = ToolRegistry.get("url_navigator") or URLNavigatorTool()
+        # Initialize tools with proper error handling
+        try:
+            self.web_scraper = ToolRegistry.get("web_scraper") or WebScraperTool()
+            self.url_navigator = ToolRegistry.get("url_navigator") or URLNavigatorTool()
+        except Exception as e:
+            logger.error(f"Web Research Agent: Tool initialization failed - {str(e)}")
+            logger.error("Web Research Agent: Functionality Not Supported - Required tools not available")
+            self.web_scraper = None
+            self.url_navigator = None
         
         # Search engine configurations
         self.search_engines = {
@@ -75,6 +81,16 @@ Always cite your sources and indicate the reliability of the information found."
     
     async def search_web(self, query: str, search_engine: str = "google", num_results: int = 5) -> Dict[str, Any]:
         """Perform a web search and return results."""
+        # Check if web scraper is available
+        if not self.web_scraper:
+            logger.error("Web Search: Functionality Not Supported - Web scraper tool not available")
+            return {
+                "success": False,
+                "error": "Web search functionality not supported - required tools not available",
+                "message": "Web scraper tool initialization failed. Ensure all dependencies are installed.",
+                "status": "functionality_not_supported"
+            }
+        
         if search_engine not in self.search_engines:
             search_engine = "google"
         

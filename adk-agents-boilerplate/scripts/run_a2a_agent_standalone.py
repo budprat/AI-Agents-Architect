@@ -31,57 +31,49 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
-# Mock classes to replace Google ADK dependencies
-class MockArtifactService:
-    """Mock ArtifactService for standalone operation."""
+# Service stubs that indicate functionality not supported
+class UnsupportedArtifactService:
+    """Artifact service stub that returns proper error messages."""
     def __init__(self):
-        self.artifacts = {}
+        logger.warning("ArtifactService: Functionality Not Supported - Google ADK required for artifact management")
     
     def create_artifact(self, content: str, mime_type: str = "text/plain"):
-        artifact_id = str(uuid.uuid4())
-        self.artifacts[artifact_id] = {
-            "id": artifact_id,
-            "content": content,
-            "mime_type": mime_type,
-            "created_at": datetime.now().isoformat()
-        }
-        return artifact_id
+        logger.error("ArtifactService.create_artifact: Functionality Not Supported - Google ADK required")
+        raise NotImplementedError("Artifact creation requires Google ADK. Please use the full ADK implementation.")
     
     def get_artifact(self, artifact_id: str):
-        return self.artifacts.get(artifact_id)
+        logger.error("ArtifactService.get_artifact: Functionality Not Supported - Google ADK required")
+        raise NotImplementedError("Artifact retrieval requires Google ADK. Please use the full ADK implementation.")
 
 
-class MockSessionService:
-    """Mock SessionService for standalone operation."""
+class UnsupportedSessionService:
+    """Session service stub that returns proper error messages."""
     def __init__(self):
-        self.sessions = {}
+        logger.warning("SessionService: Functionality Not Supported - Google ADK required for session management")
     
     def create_session(self, session_id: Optional[str] = None):
-        session_id = session_id or str(uuid.uuid4())
-        self.sessions[session_id] = {
-            "id": session_id,
-            "created_at": datetime.now().isoformat(),
-            "messages": []
-        }
-        return session_id
+        logger.error("SessionService.create_session: Functionality Not Supported - Google ADK required")
+        raise NotImplementedError("Session management requires Google ADK. Please use the full ADK implementation.")
     
     def get_session(self, session_id: str):
-        return self.sessions.get(session_id)
+        logger.error("SessionService.get_session: Functionality Not Supported - Google ADK required")
+        raise NotImplementedError("Session retrieval requires Google ADK. Please use the full ADK implementation.")
     
     def update_session(self, session_id: str, message: Dict):
-        if session_id in self.sessions:
-            self.sessions[session_id]["messages"].append(message)
+        logger.error("SessionService.update_session: Functionality Not Supported - Google ADK required")
+        raise NotImplementedError("Session updates require Google ADK. Please use the full ADK implementation.")
 
 
-class MockADKAgent:
-    """Mock ADK Agent for standalone operation."""
+class UnsupportedADKAgent:
+    """ADK Agent stub that returns proper error messages."""
     def __init__(self, name: str, instruction: str):
         self.name = name
         self.instruction = instruction
+        logger.warning(f"ADKAgent ({name}): Functionality Not Supported - Google ADK required for agent execution")
     
     async def run(self, message: str, session_id: Optional[str] = None) -> str:
-        # Simple mock response
-        return f"Processed by {self.name}: {message}"
+        logger.error(f"ADKAgent.run ({self.name}): Functionality Not Supported - Google ADK required")
+        return f"Error: Agent functionality not supported without Google ADK. This is a standalone stub that requires the full ADK implementation to process: {message}"
 
 
 # Create a standalone base agent
@@ -93,12 +85,12 @@ class StandaloneBaseAgent:
         self.description = description
         self.instruction = kwargs.get('instruction', '')
         
-        # Mock services
-        self.artifact_service = MockArtifactService()
-        self.session_service = MockSessionService()
+        # Unsupported services - will log warnings
+        self.artifact_service = UnsupportedArtifactService()
+        self.session_service = UnsupportedSessionService()
         
-        # Create mock agent
-        self.agent = MockADKAgent(name, self.instruction)
+        # Create unsupported agent stub
+        self.agent = UnsupportedADKAgent(name, self.instruction)
         
         logger.info(f"Created standalone agent: {name}")
     
@@ -307,34 +299,25 @@ def create_calculator_agent():
             try:
                 message = request.message
                 
-                # Simple calculation logic
-                if "+" in message or "plus" in message.lower():
-                    # Extract numbers (simplified)
-                    import re
-                    numbers = re.findall(r'\d+', message)
-                    if len(numbers) >= 2:
-                        result = int(numbers[0]) + int(numbers[1])
-                        response = f"The result is {result}"
-                    else:
-                        response = "Please provide two numbers to add"
-                elif "-" in message or "minus" in message.lower():
-                    numbers = re.findall(r'\d+', message)
-                    if len(numbers) >= 2:
-                        result = int(numbers[0]) - int(numbers[1])
-                        response = f"The result is {result}"
-                    else:
-                        response = "Please provide two numbers to subtract"
-                else:
-                    response = f"Calculating: {message}"
+                # Log that real calculation functionality is not supported
+                logger.error(f"Calculator Agent: Functionality Not Supported - Real calculations require Google ADK implementation")
+                
+                # Return error message instead of mock calculation
+                response = (
+                    "Error: Calculator functionality not supported in standalone mode. "
+                    "This agent requires Google ADK for actual mathematical calculations. "
+                    f"Unable to process: {message}"
+                )
                 
                 return type('Response', (), {
                     'message': response,
-                    'status': 'success',
-                    'data': {}
+                    'status': 'error',
+                    'data': {'error': 'functionality_not_supported'}
                 })()
             except Exception as e:
+                logger.error(f"Calculator agent error: {str(e)}")
                 return type('Response', (), {
-                    'message': f"Calculation error: {str(e)}",
+                    'message': f"Calculator agent error: {str(e)}",
                     'status': 'error',
                     'data': {}
                 })()
@@ -359,24 +342,25 @@ def create_weather_agent():
             try:
                 message = request.message
                 
-                # Mock weather response
-                if "temperature" in message.lower():
-                    response = "The current temperature is 22°C (72°F)"
-                elif "forecast" in message.lower():
-                    response = "The forecast shows partly cloudy with a high of 25°C"
-                elif "rain" in message.lower():
-                    response = "No rain expected today"
-                else:
-                    response = f"Weather information for: {message}"
+                # Log that real weather functionality is not supported
+                logger.error(f"Weather Agent: Functionality Not Supported - Real weather data requires API keys and Google ADK")
+                
+                # Return error message instead of mock weather data
+                response = (
+                    "Error: Weather functionality not supported in standalone mode. "
+                    "This agent requires OpenWeatherMap API key and Google ADK for actual weather data. "
+                    f"Unable to retrieve weather for: {message}"
+                )
                 
                 return type('Response', (), {
                     'message': response,
-                    'status': 'success',
-                    'data': {}
+                    'status': 'error',
+                    'data': {'error': 'functionality_not_supported', 'required': 'OPENWEATHERMAP_API_KEY'}
                 })()
             except Exception as e:
+                logger.error(f"Weather agent error: {str(e)}")
                 return type('Response', (), {
-                    'message': f"Weather error: {str(e)}",
+                    'message': f"Weather agent error: {str(e)}",
                     'status': 'error',
                     'data': {}
                 })()
@@ -402,22 +386,25 @@ def create_data_analysis_agent():
                 message = request.message
                 context = request.context
                 
-                # Check for data in context
-                if context and "data" in context:
-                    response = f"Analyzing data with {len(context['data'])} entries..."
-                    response += "\nSummary statistics: Mean, median, standard deviation calculated"
-                    response += "\nKey insights: Data shows positive trend"
-                else:
-                    response = f"Ready to analyze data. Please provide data in the context."
+                # Log that real data analysis functionality is not supported
+                logger.error(f"Data Analysis Agent: Functionality Not Supported - Real data analysis requires pandas, numpy, and Google ADK")
+                
+                # Return error message instead of mock analysis
+                response = (
+                    "Error: Data analysis functionality not supported in standalone mode. "
+                    "This agent requires pandas, numpy libraries and Google ADK for actual data analysis. "
+                    f"Unable to analyze data from: {message}"
+                )
                 
                 return type('Response', (), {
                     'message': response,
-                    'status': 'success',
-                    'data': {'analysis_complete': True}
+                    'status': 'error',
+                    'data': {'error': 'functionality_not_supported', 'required_libs': ['pandas', 'numpy', 'google-adk']}
                 })()
             except Exception as e:
+                logger.error(f"Data analysis agent error: {str(e)}")
                 return type('Response', (), {
-                    'message': f"Analysis error: {str(e)}",
+                    'message': f"Data analysis agent error: {str(e)}",
                     'status': 'error',
                     'data': {}
                 })()

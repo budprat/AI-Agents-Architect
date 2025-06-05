@@ -8,13 +8,26 @@ if str(project_root) not in sys.path:
 
 from typing import List, Dict, Any, Optional, Union
 import base64
-import aiohttp
-from io import BytesIO
-from PIL import Image
 import logging
 from agents.base_agent import BaseAgent
 from agents.agent_factory import AgentFactory
 from common.models import AgentStatus
+
+# Try to import optional dependencies
+try:
+    import aiohttp
+    AIOHTTP_AVAILABLE = True
+except ImportError:
+    AIOHTTP_AVAILABLE = False
+    logging.getLogger(__name__).warning("Vision Agent: aiohttp not available - image URL processing functionality not supported")
+
+try:
+    from io import BytesIO
+    from PIL import Image
+    PIL_AVAILABLE = True
+except ImportError:
+    PIL_AVAILABLE = False
+    logging.getLogger(__name__).warning("Vision Agent: PIL/Pillow not available - image processing functionality not supported")
 
 logger = logging.getLogger(__name__)
 
@@ -85,6 +98,16 @@ Always be thorough but concise in your analysis."""
     async def process_image_from_url(self, url: str, prompt: str = "Describe this image") -> Dict[str, Any]:
         """Process an image from a URL."""
         try:
+            # Check if aiohttp is available
+            if not AIOHTTP_AVAILABLE:
+                logger.error("Vision Agent: Functionality Not Supported - aiohttp library not installed")
+                return {
+                    "success": False,
+                    "error": "Image URL processing functionality not supported",
+                    "message": "The aiohttp library is required for fetching images from URLs. Please install it with: pip install aiohttp",
+                    "status": "functionality_not_supported"
+                }
+            
             # Fetch image from URL
             async with aiohttp.ClientSession() as session:
                 async with session.get(url) as response:
@@ -171,36 +194,23 @@ Image size: {image_size[0]}x{image_size[1]} pixels
     
     async def _call_vision_model(self, prompt: str, image_data: str, mime_type: str) -> str:
         """Call the vision model with image and prompt."""
-        # This would integrate with Google's Gemini Vision or similar
-        # For demonstration, we'll return a simulated response
+        logger.error("Vision Model: Functionality Not Supported - Real vision model integration not implemented")
         
-        try:
-            # In a real implementation:
-            # 1. Format the request for Gemini Vision API
-            # 2. Include the image data and prompt
-            # 3. Handle the response and extract text
-            
-            # Simulated response for demonstration
-            return f"""
-Based on my analysis of the provided image:
+        return f"""Error: Vision Model Functionality Not Supported
 
-**Description**: I can see an image that has been provided for analysis. The image appears to be in {mime_type} format.
+This vision agent requires integration with a vision model API (e.g., Google Gemini Vision) to analyze images.
 
-**OCR/Text Extraction**: [Any text visible in the image would be extracted here]
+Current status:
+- Image data received: {len(image_data) if image_data else 0} characters
+- MIME type: {mime_type}
+- Prompt: {prompt}
 
-**Key Elements**: [Objects, people, scenes identified would be listed here]
+To enable vision functionality:
+1. Integrate with Google Gemini Vision API or similar vision model
+2. Configure appropriate API keys and authentication
+3. Implement proper image encoding and API request formatting
 
-**Response to Prompt**: {prompt}
-[Specific response to the user's question would be provided here]
-
-**Additional Insights**: [Any relevant observations or insights about the image content]
-
-Note: This is a simulated response. In production, this would be replaced with actual vision model analysis.
-"""
-        
-        except Exception as e:
-            logger.error(f"Vision model call failed: {str(e)}")
-            return f"Error analyzing image: {str(e)}"
+This is a stub implementation that cannot perform actual image analysis."""
     
     async def process_document(self, document_data: str, questions: List[str] = None, 
                               mime_type: str = "application/pdf") -> Dict[str, Any]:

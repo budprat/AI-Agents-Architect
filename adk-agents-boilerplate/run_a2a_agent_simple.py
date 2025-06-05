@@ -139,111 +139,45 @@ class SimpleDataAnalysisAgent:
     async def _analyze_data(self, data: Any, request_text: str) -> str:
         """Analyze data and return insights."""
         try:
-            # Convert to DataFrame
-            if isinstance(data, list):
-                if all(isinstance(item, (int, float)) for item in data):
-                    df = self.pd.DataFrame({'value': data})
-                else:
-                    df = self.pd.DataFrame(data)
-            elif isinstance(data, dict):
-                df = self.pd.DataFrame([data])
-            else:
-                return "Unsupported data format"
+            # Log that functionality is not supported without proper libraries
+            logger.error("Data Analysis: Functionality Not Supported - Real data analysis requires proper pandas/numpy setup and Google ADK")
             
-            # Determine analysis type
-            analysis_type = "descriptive"
-            if "statistic" in request_text.lower():
-                analysis_type = "statistical"
-            elif "trend" in request_text.lower() or "predict" in request_text.lower():
-                analysis_type = "predictive"
+            # Return error message indicating functionality not supported
+            error_response = (
+                "Error: Data Analysis Functionality Not Supported\n\n"
+                "This is a simplified A2A agent that cannot perform actual data analysis.\n"
+                "To enable real data analysis capabilities:\n"
+                "1. Use the full Google ADK implementation (run_a2a_agent.py)\n"
+                "2. Ensure pandas and numpy are properly installed\n"
+                "3. Configure appropriate API keys and services\n\n"
+                f"Unable to analyze: {str(data)[:100]}{'...' if len(str(data)) > 100 else ''}"
+            )
             
-            # Perform analysis
-            response = f"📊 Data Analysis Results ({analysis_type} analysis)\\n\\n"
-            response += f"Dataset: {df.shape[0]} rows × {df.shape[1]} columns\\n\\n"
-            
-            # Summary statistics
-            numeric_cols = df.select_dtypes(include=[self.np.number]).columns
-            if len(numeric_cols) > 0:
-                response += "📈 Summary Statistics:\\n"
-                stats = df[numeric_cols].describe()
-                
-                for col in numeric_cols:
-                    response += f"\\n{col}:\\n"
-                    response += f"  Mean: {df[col].mean():.2f}\\n"
-                    response += f"  Median: {df[col].median():.2f}\\n"
-                    response += f"  Std Dev: {df[col].std():.2f}\\n"
-                    response += f"  Range: [{df[col].min():.2f}, {df[col].max():.2f}]\\n"
-            
-            # Correlations
-            if len(numeric_cols) > 1:
-                corr = df[numeric_cols].corr()
-                strong_corr = []
-                
-                for i in range(len(numeric_cols)):
-                    for j in range(i+1, len(numeric_cols)):
-                        corr_val = corr.iloc[i, j]
-                        if abs(corr_val) > 0.7:
-                            strong_corr.append(f"{numeric_cols[i]} ↔ {numeric_cols[j]}: {corr_val:.3f}")
-                
-                if strong_corr:
-                    response += "\\n🔗 Strong Correlations:\\n"
-                    for corr in strong_corr:
-                        response += f"  {corr}\\n"
-            
-            # Trends (if predictive)
-            if analysis_type == "predictive" and len(numeric_cols) > 0:
-                response += "\\n📈 Trend Analysis:\\n"
-                for col in numeric_cols[:2]:  # First 2 columns
-                    values = df[col].values
-                    if len(values) > 1:
-                        x = self.np.arange(len(values))
-                        coeffs = self.np.polyfit(x, values, 1)
-                        trend = "increasing" if coeffs[0] > 0 else "decreasing"
-                        response += f"  {col}: {trend} trend (slope: {coeffs[0]:.3f})\\n"
-            
-            response += "\\n💡 Insights: Analysis complete with key metrics calculated."
-            
-            return response
+            return error_response
         
         except Exception as e:
             logger.error(f"Analysis error: {e}")
-            return f"Error analyzing data: {str(e)}"
+            return f"Error: Data analysis functionality not supported. {str(e)}"
     
     def _extract_data_from_text(self, text: str) -> Optional[Any]:
         """Try to extract data from text."""
-        import re
-        
-        # Try to find JSON
-        json_match = re.search(r'\\{[^}]+\\}|\\[[^\\]]+\\]', text)
-        if json_match:
-            try:
-                return json.loads(json_match.group(0))
-            except:
-                pass
-        
-        # Try to find numbers
-        numbers = re.findall(r'-?\\d+\\.?\\d*', text)
-        if len(numbers) > 2:
-            return [float(n) for n in numbers]
-        
+        logger.warning("Data extraction: Functionality Not Supported - Unable to extract and process data without proper implementation")
         return None
     
     def _get_help_message(self) -> str:
         """Return help message."""
-        return """I'm a data analysis agent. I can analyze your data and provide insights.
+        logger.error("Data Analysis Agent: Functionality Not Supported - This is a simplified stub implementation")
+        return """Error: Data Analysis Functionality Not Supported
 
-To use me, send data in one of these formats:
-1. JSON array: [1, 2, 3, 4, 5]
-2. JSON objects: [{"x": 1, "y": 2}, {"x": 3, "y": 4}]
-3. Or describe what analysis you need with embedded data
+This is a simplified A2A protocol agent that does not support actual data analysis.
 
-I can perform:
-- Descriptive statistics (mean, median, std dev)
-- Correlation analysis
-- Trend detection
-- Basic predictions
+To enable data analysis capabilities:
+1. Use the full ADK implementation at scripts/run_a2a_agent.py
+2. Ensure Google ADK is properly installed
+3. Configure required API keys and environment variables
 
-Example: "Analyze this sales data: [100, 120, 150, 130, 160]"
+This stub implementation only demonstrates A2A protocol compliance but lacks actual functionality.
+For production use, please deploy the full ADK-based implementation.
 """
 
 
