@@ -15,6 +15,14 @@
         "command": "npx",
         "args": ["-y", "@modelcontextprotocol/server-puppeteer"]
       },
+      "context7": {
+        "command": "npx",
+        "args": ["-y", "@upstash/context7-mcp"]
+      },
+      "upstash": {
+        "command": "npx",
+        "args": ["-y", "@upstash/mcp-server", "run", "p.budhwar@gmail.com", "d5eaf3f0-0132-4e26-8514-24321570357c"]
+      },
       "firecrawl": {
       "command": "npx",
       "args": ["-y", "firecrawl-mcp"],

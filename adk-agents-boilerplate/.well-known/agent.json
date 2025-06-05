@@ -1,0 +1,11 @@
+{
+  "name": "calculator",
+  "description": "Mathematical calculation agent",
+  "version": "1.0.0",
+  "protocol": "a2a",
+  "endpoints": [
+    "/run",
+    "/.well-known/agent.json",
+    "/health"
+  ]
+}

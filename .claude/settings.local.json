@@ -32,7 +32,8 @@
       "mcp__supabase__get_cost",
       "mcp__supabase__confirm_cost",
       "mcp__supabase__create_project",
-      "mcp__firecrawl__firecrawl_scrape"
+      "mcp__firecrawl__firecrawl_scrape",
+      "Bash(./test_data_analysis_agent.sh:*)"
     ],
     "deny": []
   },
