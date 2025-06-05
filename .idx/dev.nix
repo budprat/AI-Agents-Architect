@@ -5,13 +5,14 @@
   channel = "stable-24.05"; # or "unstable"
   # Use https://search.nixos.org/packages to find packages
   packages = [
+    pkgs.gnupg1orig
+    pkgs.sudo
+    pkgs.apt
     pkgs.uv
     pkgs.screen
     pkgs.python313Full
     pkgs.python312Packages.pip
     # pkgs.go
-    # pkgs.python311
-    # pkgs.python311Packages.pip
     # pkgs.nodejs_20
     # pkgs.nodePackages.nodemon
   ];
