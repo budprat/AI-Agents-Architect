@@ -11,6 +11,16 @@
           "clvnttpnofghgolxkrqx"
         ]
       },
+      "brave": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-brave-search"
+      ],
+      "env": {
+        "BRAVE_API_KEY": "BSAfplnUisGxu7pbme27uQna7IwR6Bo"
+      }
+      },
       "puppeteer": {
         "command": "npx",
         "args": ["-y", "@modelcontextprotocol/server-puppeteer"]
