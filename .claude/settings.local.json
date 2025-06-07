@@ -33,7 +33,9 @@
       "mcp__supabase__confirm_cost",
       "mcp__supabase__create_project",
       "mcp__firecrawl__firecrawl_scrape",
-      "Bash(./test_data_analysis_agent.sh:*)"
+      "Bash(./test_data_analysis_agent.sh:*)",
+      "mcp__context7__resolve-library-id",
+      "mcp__context7__get-library-docs"
     ],
     "deny": []
   },
