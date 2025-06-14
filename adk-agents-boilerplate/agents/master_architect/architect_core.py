@@ -29,7 +29,10 @@ class MasterArchitectAgent(BaseAgent):
     """
     
     def __init__(self):
-        super().__init__()
+        super().__init__(
+            name="master_architect",
+            description="Universal First-Principles GPT Builder for creating custom agents"
+        )
         self.workflow_states: Dict[str, WorkflowState] = {}
         self.design_workflow = DesignWorkflow(self)
         self.agent_builder = AgentBuilder()
@@ -194,45 +197,104 @@ Would you like to continue with the current step or jump to a specific section?"
         # Generate agent
         generated = await self.agent_builder.generate_agent(state.design_spec)
         
-        # Format deployment package
-        package_info = f"""## 🎉 Agent Generation Complete!
+        # Save agent to disk
+        try:
+            saved_path = self.agent_builder.save_agent(generated)
+            logger.info(f"Agent saved to: {saved_path}")
+            
+            # Format deployment package with actual saved paths
+            package_info = f"""## 🎉 Agent Generation Complete!
 
 **Agent Name**: {generated.agent_name}
-**Deployment Package Generated**
+**Location**: `{saved_path}`
 
 ### Files Created:
-1. `agents/{generated.agent_name}/__init__.py`
-2. `agents/{generated.agent_name}/agent.py` 
-3. `agents/{generated.agent_name}/{generated.agent_name}_agent.py`
-4. Configuration files and tests
+```
+{saved_path}/
+├── {generated.agent_name.replace('-', '_')}/
+│   ├── __init__.py
+│   ├── agent.py
+│   ├── prompt.py
+│   ├── config.yaml
+│   └── tools/
+├── deployment/
+│   └── deploy.py
+├── eval/
+│   └── test_{generated.agent_name}.py
+├── tests/
+├── pyproject.toml
+├── README.md
+└── .env.example
+```
 
 ### Next Steps:
-1. Review generated code in the agent directory
-2. Run tests: `pytest tests/test_{generated.agent_name}_agent.py`
-3. Deploy: Follow instructions in deployment guide
+1. Navigate to agent directory:
+   ```bash
+   cd {saved_path}
+   ```
+
+2. Install dependencies:
+   ```bash
+   poetry install
+   ```
+
+3. Run tests:
+   ```bash
+   poetry run pytest eval/
+   ```
+
+4. Test locally:
+   ```bash
+   adk run .
+   ```
+
+5. Deploy to Vertex AI:
+   ```bash
+   python deployment/deploy.py --project YOUR_PROJECT --create
+   ```
 
 ### Quick Start:
 ```bash
 # Test your agent
-python run_agent.py --agent {generated.agent_name}
+cd {saved_path}
+poetry install
+adk run .
 
-# Or use with ADK
-adk agent {generated.agent_name}
+# Or deploy directly
+poetry install --with deployment
+python deployment/deploy.py --project YOUR_PROJECT --create
 ```
 
-Your agent is ready for deployment! 🚀"""
-        
-        return AgentResponse(
-            message=package_info,
-            success=True,
-            data={
-                "agent_generated": True,
-                "agent_name": generated.agent_name,
-                "files": {
-                    "agent_code": generated.agent_code,
-                    "config": generated.config_code,
-                    "tests": generated.test_code,
-                    "docs": generated.documentation
+Your agent is ready! 🚀"""
+            
+            return AgentResponse(
+                message=package_info,
+                success=True,
+                data={
+                    "agent_generated": True,
+                    "agent_name": generated.agent_name,
+                    "saved_path": str(saved_path),
+                    "files_created": True
                 }
-            }
-        )
+            )
+            
+        except Exception as e:
+            logger.error(f"Failed to save agent: {str(e)}")
+            # Still return the generated code even if save fails
+            return AgentResponse(
+                message=f"⚠️ Agent generated but failed to save to disk: {str(e)}\n\n" +
+                       "You can still access the generated code from the response data.",
+                success=False,
+                data={
+                    "agent_generated": True,
+                    "agent_name": generated.agent_name,
+                    "files": {
+                        "agent_code": generated.agent_code,
+                        "config": generated.config_code,
+                        "tests": generated.test_code,
+                        "docs": generated.documentation,
+                        "poetry_config": generated.poetry_config,
+                        "deploy_code": generated.deploy_code
+                    }
+                }
+            )

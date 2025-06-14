@@ -58,6 +58,17 @@ class AgentDesignSpec(BaseModel):
     temperature: float = Field(default=0.7, description="Model temperature")
     max_tokens: Optional[int] = Field(default=None, description="Maximum tokens per response")
     
+    # Pattern-based Design Fields
+    agent_type: str = Field(default="LlmAgent", description="ADK agent type (LlmAgent, SequentialAgent, etc.)")
+    base_pattern: Optional[str] = Field(default=None, description="Base pattern used for design")
+    sub_agents: List[Dict[str, Any]] = Field(default_factory=list, description="Sub-agent specifications")
+    workflow_stages: List[str] = Field(default_factory=list, description="Workflow stages for sequential/parallel agents")
+    tools_required: List[str] = Field(default_factory=list, description="Required tools for the agent")
+    
+    # Tool Configuration Fields
+    tool_config: Dict[str, Any] = Field(default_factory=dict, description="Tool-specific configuration")
+    mcp_servers: List[Dict[str, Any]] = Field(default_factory=list, description="MCP server configurations")
+    
     # Validation Results
     simulation_passed: bool = Field(default=False, description="Whether simulation validation passed")
     validation_feedback: List[str] = Field(default_factory=list, description="Validation feedback")
@@ -95,3 +106,20 @@ class GeneratedAgent(BaseModel):
     documentation: str
     deployment_instructions: str
     estimated_cost: Optional[float] = None
+    # New fields for complete project
+    init_code: str = Field(default="", description="__init__.py content")
+    poetry_config: str = Field(default="", description="pyproject.toml content")
+    env_template: str = Field(default="", description=".env.example content")
+    deploy_code: str = Field(default="", description="deployment/deploy.py content")
+    prompt_code: str = Field(default="", description="prompt.py content")
+    tool_files: Dict[str, str] = Field(default_factory=dict, description="Tool implementation files")
+
+
+class MasterArchitectResponse(BaseModel):
+    """Response from Master Architect to user."""
+    message: str = Field(description="Response message to display")
+    needs_input: bool = Field(default=True, description="Whether input is needed from user")
+    workflow_step: Optional[str] = Field(default=None, description="Current workflow step")
+    metadata: Dict[str, Any] = Field(default_factory=dict, description="Additional response metadata")
+    suggestions: List[str] = Field(default_factory=list, description="Suggested actions or inputs")
+    validation_errors: List[str] = Field(default_factory=list, description="Validation errors if any")

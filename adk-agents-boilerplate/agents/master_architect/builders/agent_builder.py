@@ -2,10 +2,12 @@
 
 import os
 import logging
-from typing import Dict, List
+from pathlib import Path
+from typing import Dict, List, Optional
 from jinja2 import Environment, FileSystemLoader, Template
 from agents.master_architect.models import AgentDesignSpec, GeneratedAgent
 from agents.master_architect.modules.module_registry import ModuleRegistry
+from agents.master_architect.builders.tool_builder import ToolBuilder
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +31,9 @@ from common.models import AgentResponse
 {% if modules.imports %}
 {{ modules.imports }}
 {% endif %}
+{% if agent.has_tools %}
+{{ tools.imports }}
+{% endif %}
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +45,10 @@ class {{ agent.class_name }}(BaseAgent):
         super().__init__()
         self.domain = "{{ agent.domain }}"
         self.emotional_tone = "{{ agent.emotional_tone }}"
+        {% if agent.has_tools %}
+        # Initialize tools
+        {{ tools.initialization }}
+        {% endif %}
         {% if agent.has_memory %}
         self.conversation_memory = []
         self.entity_memory = {}
@@ -188,6 +197,11 @@ Generate a {self.emotional_tone} response that addresses the user's needs.\"\"\"
     # Module implementations
     {{ modules.methods | indent(4) }}
     {% endif %}
+    
+    {% if agent.has_tools %}
+    # Tool implementations
+    {{ tools.implementations | indent(4) }}
+    {% endif %}
 """)
         
         self.adk_adapter_template = Template("""\"\"\"ADK adapter for {{ agent.display_name }}.\"\"\"
@@ -211,10 +225,27 @@ __all__ = ["root_agent"]
         """Generate complete agent implementation from specification."""
         logger.info(f"Generating agent: {spec.name}")
         
-        # Prepare template context
+        # Generate tools first
+        tool_builder = ToolBuilder()
+        tools = tool_builder.generate_tool_definitions(spec)
+        
+        # Prepare template context with tools
         context = self._prepare_template_context(spec)
         
-        # Generate agent code
+        # Add tool-related context
+        if tools:
+            context['tools'] = {
+                'imports': tool_builder.generate_tool_imports(tools),
+                'definitions': tools,
+                'initialization': tool_builder.generate_tool_initialization(tools),
+                'implementations': '\n\n'.join(tool.implementation for tool in tools)
+            }
+            context['agent']['has_tools'] = True
+        else:
+            context['tools'] = None
+            context['agent']['has_tools'] = False
+        
+        # Generate agent code with tools
         agent_code = self.agent_template.render(**context)
         
         # Generate ADK adapter
@@ -236,14 +267,18 @@ __all__ = ["root_agent"]
         deployment_builder = DeploymentBuilder()
         deployment_instructions = deployment_builder.generate_instructions(spec)
         
+        # Generate tool files
+        tool_files = self._generate_tool_files(tools) if tools else {}
+        
         return GeneratedAgent(
             agent_name=spec.name,
             agent_code=agent_code,
             config_code=config_code,
-            tool_definitions=[],  # TODO: Add tool generation
+            tool_definitions=[tool.name for tool in tools],
             test_code=test_code,
             documentation=documentation,
-            deployment_instructions=deployment_instructions
+            deployment_instructions=deployment_instructions,
+            tool_files=tool_files
         )
     
     def _prepare_template_context(self, spec: AgentDesignSpec) -> Dict:
@@ -403,3 +438,288 @@ response = await agent.process_request("Your request", "session_id")
 ## API Reference
 See the generated code documentation for detailed API reference.
 """
+    
+    def save_agent(self, generated_agent: GeneratedAgent, base_path: str = "agents") -> Path:
+        """Save generated agent to filesystem."""
+        logger.info(f"Saving agent {generated_agent.agent_name} to disk...")
+        
+        # Create agent directory structure
+        agent_dir = Path(base_path) / generated_agent.agent_name
+        agent_dir.mkdir(parents=True, exist_ok=True)
+        
+        # Create agent module directory
+        agent_module_dir = agent_dir / generated_agent.agent_name.replace('-', '_')
+        agent_module_dir.mkdir(exist_ok=True)
+        
+        # Create subdirectories
+        (agent_module_dir / "tools").mkdir(exist_ok=True)
+        (agent_module_dir / "sub_agents").mkdir(exist_ok=True)
+        (agent_dir / "deployment").mkdir(exist_ok=True)
+        (agent_dir / "eval").mkdir(exist_ok=True)
+        (agent_dir / "tests").mkdir(exist_ok=True)
+        
+        # Write agent module files
+        files_to_write = {
+            agent_module_dir / "__init__.py": generated_agent.init_code or self._generate_init_code(generated_agent),
+            agent_module_dir / "agent.py": generated_agent.agent_code,
+            agent_module_dir / "prompt.py": generated_agent.prompt_code or self._generate_prompt_code(generated_agent),
+            agent_module_dir / "config.yaml": generated_agent.config_code,
+        }
+        
+        # Write root directory files
+        files_to_write.update({
+            agent_dir / "pyproject.toml": generated_agent.poetry_config or self._generate_poetry_config(generated_agent),
+            agent_dir / "README.md": generated_agent.documentation,
+            agent_dir / ".env.example": generated_agent.env_template or self._generate_env_template(generated_agent),
+            agent_dir / "deployment" / "deploy.py": generated_agent.deploy_code or self._generate_deploy_code(generated_agent),
+            agent_dir / "eval" / f"test_{generated_agent.agent_name}.py": generated_agent.test_code,
+        })
+        
+        # Write all files
+        for file_path, content in files_to_write.items():
+            file_path.write_text(content)
+            logger.debug(f"Written: {file_path}")
+        
+        # Write tool files if present
+        if hasattr(generated_agent, 'tool_files') and generated_agent.tool_files:
+            tools_dir = agent_module_dir / "tools"
+            for tool_filename, tool_content in generated_agent.tool_files.items():
+                tool_path = tools_dir / tool_filename
+                tool_path.write_text(tool_content)
+                logger.debug(f"Written tool: {tool_path}")
+        
+        logger.info(f"✅ Agent saved to: {agent_dir}")
+        return agent_dir
+    
+    def _generate_init_code(self, agent: GeneratedAgent) -> str:
+        """Generate __init__.py content."""
+        return f'''"""
+{agent.agent_name.replace('_', ' ').title()} Agent
+"""
+
+from .agent import root_agent
+
+__all__ = ["root_agent"]
+__version__ = "0.1.0"
+'''
+    
+    def _generate_prompt_code(self, agent: GeneratedAgent) -> str:
+        """Generate prompt.py content."""
+        return '''"""
+Agent prompts and instructions.
+"""
+
+SYSTEM_PROMPT = """
+You are an AI assistant specialized in {domain}.
+Your primary purpose is to {purpose}.
+
+Follow these guidelines:
+{guidelines}
+
+Maintain a {tone} tone in all interactions.
+"""
+
+TASK_PROMPTS = {
+    "default": "How can I assist you today?",
+    "error": "I apologize, but I encountered an issue. Could you please rephrase your request?",
+    "clarification": "I need more information to help you properly. Could you please provide more details?"
+}
+'''
+    
+    def _generate_env_template(self, agent: GeneratedAgent) -> str:
+        """Generate .env.example content."""
+        return '''# Google Cloud Configuration
+GOOGLE_CLOUD_PROJECT=your-project-id
+GOOGLE_CLOUD_LOCATION=us-central1
+GOOGLE_GENAI_USE_VERTEXAI=TRUE
+
+# Model Configuration
+MODEL_NAME=gemini-2.0-flash
+MODEL_TEMPERATURE=0.7
+MODEL_MAX_TOKENS=2048
+
+# Agent Configuration
+AGENT_NAME={agent_name}
+LOG_LEVEL=INFO
+
+# Optional: API Keys for tools
+# SERPER_API_KEY=your-serper-key
+# TAVILY_API_KEY=your-tavily-key
+'''.replace('{agent_name}', agent.agent_name)
+    
+    def _generate_poetry_config(self, agent: GeneratedAgent) -> str:
+        """Generate pyproject.toml with dynamic dependencies."""
+        # Collect all dependencies from tools
+        dependencies = {
+            "python": "^3.10",
+            "google-adk": "^0.1.0", 
+            "python-dotenv": "^1.0.0"
+        }
+        
+        # Add tool dependencies if we have tool_files
+        if hasattr(agent, 'tool_files') and agent.tool_files:
+            # Parse tool files to extract dependencies
+            tool_deps = self._extract_tool_dependencies(agent)
+            dependencies.update(tool_deps)
+        
+        # Format dependencies for pyproject.toml
+        dep_lines = []
+        for pkg, version in dependencies.items():
+            dep_lines.append(f'{pkg} = "{version}"')
+        
+        return f'''[tool.poetry]
+name = "{agent.agent_name}"
+version = "0.1.0"
+description = "Generated by Master Architect"
+authors = ["Master Architect"]
+packages = [{{include = "{agent.agent_name.replace('-', '_')}"}}]
+
+[tool.poetry.dependencies]
+{chr(10).join(dep_lines)}
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^7.4.0"
+black = "^23.0.0"
+ruff = "^0.1.0"
+
+[tool.poetry.group.deployment]
+optional = true
+
+[tool.poetry.group.deployment.dependencies]
+vertexai = "^1.0.0"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+'''
+    
+    def _extract_tool_dependencies(self, agent: GeneratedAgent) -> Dict[str, str]:
+        """Extract dependencies from tool definitions."""
+        deps = {}
+        
+        # Map of known dependencies to versions
+        dep_versions = {
+            "requests": "^2.31.0",
+            "httpx": "^0.25.0",
+            "psycopg2-binary": "^2.9.0",
+            "mysql-connector-python": "^8.0.0",
+            "google-api-python-client": "^2.100.0",
+            "tavily-python": "^0.3.0"
+        }
+        
+        # This is a simplified version - in production you'd parse
+        # the actual tool definitions to extract dependencies
+        for filename, content in agent.tool_files.items():
+            if "requests" in content and "requests" not in deps:
+                deps["requests"] = dep_versions.get("requests", "^2.31.0")
+            if "httpx" in content and "httpx" not in deps:
+                deps["httpx"] = dep_versions.get("httpx", "^0.25.0")
+            if "psycopg2" in content and "psycopg2-binary" not in deps:
+                deps["psycopg2-binary"] = dep_versions.get("psycopg2-binary", "^2.9.0")
+            if "mysql.connector" in content and "mysql-connector-python" not in deps:
+                deps["mysql-connector-python"] = dep_versions.get("mysql-connector-python", "^8.0.0")
+            if "googleapiclient" in content and "google-api-python-client" not in deps:
+                deps["google-api-python-client"] = dep_versions.get("google-api-python-client", "^2.100.0")
+            if "tavily" in content and "tavily-python" not in deps:
+                deps["tavily-python"] = dep_versions.get("tavily-python", "^0.3.0")
+        
+        return deps
+    
+    def _generate_deploy_code(self, agent: GeneratedAgent) -> str:
+        """Generate basic deployment script if not provided."""
+        return f'''"""
+Deployment script for {agent.agent_name}.
+"""
+
+import argparse
+import sys
+from pathlib import Path
+
+# Add parent directory to path
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
+try:
+    import vertexai
+    from vertexai.preview import reasoning_engines
+except ImportError:
+    print("Error: Vertex AI dependencies not installed.")
+    print("Run: poetry install --with deployment")
+    sys.exit(1)
+
+from {agent.agent_name.replace('-', '_')}.agent import root_agent
+
+
+def deploy(project_id: str, location: str = "us-central1"):
+    """Deploy agent to Vertex AI."""
+    vertexai.init(project=project_id, location=location)
+    
+    app = reasoning_engines.AdkApp(
+        agent=root_agent,
+        enable_tracing=True,
+    )
+    
+    remote_agent = reasoning_engines.ReasoningEngine.create(
+        app,
+        display_name="{agent.agent_name}",
+        description="Generated by Master Architect",
+    )
+    
+    print(f"✅ Agent deployed! Resource ID: {{remote_agent.resource_name}}")
+    return remote_agent.resource_name
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--project", required=True, help="GCP Project ID")
+    parser.add_argument("--location", default="us-central1", help="GCP Location")
+    args = parser.parse_args()
+    
+    deploy(args.project, args.location)
+'''
+    
+    def _generate_tool_files(self, tools: List['ToolDefinition']) -> Dict[str, str]:
+        """Generate separate files for tools."""
+        tool_files = {}
+        
+        if not tools:
+            return tool_files
+        
+        # Generate __init__.py for tools directory
+        tool_imports = []
+        for tool in tools:
+            tool_name = tool.name
+            tool_imports.append(f"from .{tool_name} import *")
+        
+        tool_files["__init__.py"] = "\n".join([
+            '"""Agent tools."""',
+            "",
+            *tool_imports,
+            "",
+            "__all__ = [" + ", ".join(f'"{tool.name}"' for tool in tools) + "]"
+        ])
+        
+        # Generate individual tool files
+        for tool in tools:
+            tool_content = [
+                f'"""{tool.description}"""',
+                "",
+                "import os",
+                "import logging",
+                ""
+            ]
+            
+            # Add any additional imports
+            for imp in tool.imports:
+                if imp not in ["os", "logging"]:
+                    tool_content.append(f"import {imp}")
+            
+            if tool.imports:
+                tool_content.append("")
+            
+            tool_content.append("logger = logging.getLogger(__name__)")
+            tool_content.append("")
+            tool_content.append(tool.implementation)
+            
+            tool_files[f"{tool.name}.py"] = "\n".join(tool_content)
+        
+        return tool_files

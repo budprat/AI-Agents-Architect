@@ -1,0 +1,1 @@
+"""Agent pattern templates for Master Architect."""

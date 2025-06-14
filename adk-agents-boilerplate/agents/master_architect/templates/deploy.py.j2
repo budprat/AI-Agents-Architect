@@ -1,0 +1,144 @@
+"""Deployment script for {{ agent.display_name }}."""
+
+import os
+import sys
+import argparse
+import logging
+from pathlib import Path
+from typing import Optional
+
+# Add parent directory to path
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
+try:
+    import vertexai
+    from vertexai.preview import reasoning_engines
+    from google.cloud import aiplatform
+except ImportError:
+    print("Error: Vertex AI dependencies not installed.")
+    print("Run: poetry install --with deployment")
+    sys.exit(1)
+
+from {{ agent.name }}.agent import root_agent
+
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+
+class AgentDeployer:
+    """Deploy {{ agent.display_name }} to Vertex AI Agent Engine."""
+    
+    def __init__(self, project_id: str, location: str = "us-central1"):
+        self.project_id = project_id
+        self.location = location
+        
+        # Initialize Vertex AI
+        vertexai.init(project=project_id, location=location)
+        aiplatform.init(project=project_id, location=location)
+    
+    def create_agent(self, staging_bucket: Optional[str] = None) -> str:
+        """Create and deploy the agent."""
+        logger.info(f"Creating {{ agent.display_name }}...")
+        
+        # Create ADK app
+        app = reasoning_engines.AdkApp(
+            agent=root_agent,
+            enable_tracing=True,
+        )
+        
+        # Deploy to Agent Engine
+        remote_agent = reasoning_engines.ReasoningEngine.create(
+            app,
+            display_name="{{ agent.display_name }}",
+            description="{{ agent.description }}",
+            requirements=[
+                "google-adk",
+                {% for dep in agent.get_dependencies() %}
+                "{{ dep }}",
+                {% endfor %}
+            ],
+            extra_packages=[
+                str(Path(__file__).parent.parent / "dist" / "{{ agent.name }}-0.1.0-py3-none-any.whl")
+            ] if (Path(__file__).parent.parent / "dist").exists() else [],
+        )
+        
+        resource_id = remote_agent.resource_name
+        logger.info(f"✅ Agent deployed successfully!")
+        logger.info(f"Resource ID: {resource_id}")
+        
+        return resource_id
+    
+    def list_agents(self):
+        """List all deployed agents."""
+        logger.info("Listing deployed agents...")
+        
+        agents = aiplatform.ReasoningEngine.list()
+        for agent in agents:
+            print(f"- {agent.display_name}: {agent.resource_name}")
+    
+    def delete_agent(self, resource_id: str):
+        """Delete a deployed agent."""
+        logger.info(f"Deleting agent: {resource_id}")
+        
+        agent = aiplatform.ReasoningEngine(resource_id)
+        agent.delete()
+        
+        logger.info("✅ Agent deleted successfully!")
+    
+    def test_agent(self, resource_id: str, test_message: str = "Hello!"):
+        """Test a deployed agent."""
+        from vertexai import agent_engines
+        
+        logger.info(f"Testing agent: {resource_id}")
+        
+        remote_agent = agent_engines.get(resource_id)
+        session = remote_agent.create_session(user_id="test_user")
+        
+        print(f"\nUser: {test_message}")
+        print("Agent: ", end="")
+        
+        for event in remote_agent.stream_query(
+            user_id="test_user",
+            session_id=session["id"],
+            message=test_message
+        ):
+            for part in event["content"]["parts"]:
+                if "text" in part:
+                    print(part["text"], end="", flush=True)
+        print()
+
+
+def main():
+    """Main deployment function."""
+    parser = argparse.ArgumentParser(description="Deploy {{ agent.display_name }}")
+    parser.add_argument("--project", required=True, help="GCP Project ID")
+    parser.add_argument("--location", default="us-central1", help="GCP Location")
+    parser.add_argument("--create", action="store_true", help="Create new agent")
+    parser.add_argument("--list", action="store_true", help="List deployed agents")
+    parser.add_argument("--delete", help="Delete agent by resource ID")
+    parser.add_argument("--test", help="Test agent by resource ID")
+    parser.add_argument("--staging-bucket", help="GCS bucket for staging")
+    
+    args = parser.parse_args()
+    
+    if not any([args.create, args.list, args.delete, args.test]):
+        parser.print_help()
+        return
+    
+    deployer = AgentDeployer(args.project, args.location)
+    
+    if args.create:
+        resource_id = deployer.create_agent(args.staging_bucket)
+        print(f"\nTo test: python {__file__} --project {args.project} --test {resource_id}")
+    elif args.list:
+        deployer.list_agents()
+    elif args.delete:
+        deployer.delete_agent(args.delete)
+    elif args.test:
+        test_msg = "{{ agent.test_message|default('Hello! What can you help me with?') }}"
+        deployer.test_agent(args.test, test_msg)
+
+
+if __name__ == "__main__":
+    main()
