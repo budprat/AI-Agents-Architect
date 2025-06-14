@@ -28,11 +28,11 @@ import logging
 from typing import List, Dict, Any, Optional
 from agents.base_agent import BaseAgent
 from common.models import AgentResponse
-{% if modules.imports %}
-{{ modules.imports }}
-{% endif %}
 {% if agent.has_tools %}
 {{ tools.imports }}
+{% endif %}
+{% if modules.imports %}
+{{ modules.imports }}
 {% endif %}
 
 logger = logging.getLogger(__name__)
@@ -48,6 +48,10 @@ class {{ agent.class_name }}(BaseAgent):
         {% if agent.has_tools %}
         # Initialize tools
         {{ tools.initialization }}
+        {% endif %}
+        {% if modules.init_code %}
+        # Initialize modules
+        {{ modules.init_code }}
         {% endif %}
         {% if agent.has_memory %}
         self.conversation_memory = []
@@ -283,8 +287,13 @@ __all__ = ["root_agent"]
     
     def _prepare_template_context(self, spec: AgentDesignSpec) -> Dict:
         """Prepare context for template rendering."""
-        # Compose selected modules
-        modules = self.module_registry.compose_modules(spec.selected_modules)
+        # Extract module configurations from spec
+        module_configs = {}
+        if hasattr(spec, 'module_configs'):
+            module_configs = spec.module_configs
+        
+        # Compose selected modules with configurations
+        modules = self.module_registry.compose_modules(spec.selected_modules, module_configs)
         
         # Determine which high-level features are needed
         has_memory = "memory_module" in spec.selected_modules

@@ -1,0 +1,86 @@
+"""Configuration for Vision Analyst Agent."""
+
+AGENT_CONFIG = {
+    "agent": {
+        "name": "vision-analyst",
+        "display_name": "Vision Analyst Agent",
+        "version": "1.0.0",
+        "description": "An AI agent that can analyze images, audio, and video",
+        "domain": "multimedia analysis",
+        "purpose": "Analyze and understand visual and audio content"
+    },
+    "behavior": {
+        "emotional_tone": "neutral",
+        "bias_detection": true,
+        "ethical_guidelines": [],
+        "safety_boundaries": []
+    },
+    "capabilities": {
+        "core_tasks": [
+            "Analyze images for objects and text",
+            "Transcribe audio content",
+            "Extract insights from videos",
+            "Generate image descriptions"
+        ],
+        "input_types": [],
+        "selected_modules": [
+            "multimodal_module",
+            "analytics_module"
+        ]
+    },
+    "pipeline": {
+        "logic_flow": "",
+        "decision_rules": {}
+    },
+    "deployment": {
+        "model": "gemini-1.5-flash",
+        "temperature": 0.7,
+        "max_tokens": null,
+        "output_format": "json"
+    }
+}
+
+# Model configuration
+MODEL_CONFIG = {
+    "model": "gemini-1.5-flash",
+    "temperature": 0.7,
+    "max_tokens": None,
+    "top_p": 0.9,
+    "frequency_penalty": 0.0,
+    "presence_penalty": 0.0
+}
+
+# Safety configuration  
+SAFETY_CONFIG = {
+    "bias_detection": true,
+    "content_filtering": True,
+    "pii_detection": True,
+    "max_retries": 3,
+    "timeout": 30
+}
+
+# Output configuration
+OUTPUT_CONFIG = {
+    "format": "json",
+    "streaming": False,
+    "include_metadata": True
+}
+
+# Module configuration
+MODULE_CONFIG = {
+    "enabled_modules": ["multimodal_module", "analytics_module"],
+    "module_settings": {
+        "memory": {
+            "max_conversation_length": 100,
+            "entity_limit": 500
+        },
+        "analytics": {
+            "track_performance": True,
+            "report_interval": 3600
+        },
+        "security": {
+            "rate_limit": 100,
+            "require_auth": False
+        }
+    }
+}

@@ -69,6 +69,9 @@ class AgentDesignSpec(BaseModel):
     tool_config: Dict[str, Any] = Field(default_factory=dict, description="Tool-specific configuration")
     mcp_servers: List[Dict[str, Any]] = Field(default_factory=list, description="MCP server configurations")
     
+    # Module Configuration Fields
+    module_configs: Dict[str, Any] = Field(default_factory=dict, description="Module-specific configurations")
+    
     # Validation Results
     simulation_passed: bool = Field(default=False, description="Whether simulation validation passed")
     validation_feedback: List[str] = Field(default_factory=list, description="Validation feedback")
