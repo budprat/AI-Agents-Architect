@@ -13,6 +13,7 @@ from agents.master_architect.models import (
     WorkflowStep, AgentDesignSpec, WorkflowState, GeneratedAgent
 )
 from agents.master_architect.workflows.design_workflow import DesignWorkflow
+from agents.master_architect.workflows.state_graph_workflow import StateGraphWorkflow
 from agents.master_architect.builders.agent_builder import AgentBuilder
 from agents.master_architect.modules.module_registry import ModuleRegistry
 from agents.master_architect.validators.simulation_validator import SimulationValidator
@@ -29,17 +30,20 @@ class MasterArchitectAgent(BaseAgent):
     creating custom agents using an interactive design process.
     """
     
-    def __init__(self):
+    def __init__(self, use_state_graph: bool = True):
         super().__init__(
             name="master_architect",
             description="Universal First-Principles GPT Builder for creating custom agents"
         )
         self.workflow_states: Dict[str, WorkflowState] = {}
         self.design_workflow = DesignWorkflow(self)
+        self.state_graph_workflow = StateGraphWorkflow(self) if use_state_graph else None
         self.agent_builder = AgentBuilder()
         self.module_registry = ModuleRegistry()
         self.validator = SimulationValidator()
         self.requirements_mapper = RequirementsMapper()
+        self.use_state_graph = use_state_graph
+        self.state_graph_states: Dict[str, Dict[str, Any]] = {}  # For StateGraph workflow
         
     def get_default_instruction(self) -> str:
         """Get the default instruction for the Master Architect."""
@@ -80,6 +84,11 @@ Always maintain design continuity throughout the process and ensure all decision
     async def process_request(self, request: str, session_id: str) -> AgentResponse:
         """Process user request through the design workflow."""
         try:
+            # Check if we should use StateGraph workflow
+            if self.use_state_graph and self.state_graph_workflow:
+                return await self._process_with_state_graph(request, session_id)
+            
+            # Otherwise use traditional workflow
             # Initialize or retrieve workflow state
             if session_id not in self.workflow_states:
                 self.workflow_states[session_id] = WorkflowState(
@@ -131,6 +140,66 @@ Always maintain design continuity throughout the process and ensure all decision
             return AgentResponse(
                 message=f"I encountered an error: {str(e)}. Let's continue with the design process.",
                 success=False
+            )
+    
+    async def _process_with_state_graph(self, request: str, session_id: str) -> AgentResponse:
+        """Process request using the StateGraph workflow."""
+        try:
+            # Initialize state if needed
+            if session_id not in self.state_graph_states:
+                self.state_graph_states[session_id] = {
+                    "session_id": session_id,
+                    "messages": [],
+                    "phase_status": {},
+                    "design_decisions": [],
+                    "user_approvals": {}
+                }
+            
+            # Get current state
+            current_state = self.state_graph_states[session_id]
+            
+            # Process through StateGraph workflow
+            result = await self.state_graph_workflow.process_request(current_state, request)
+            
+            # Update saved state
+            self.state_graph_states[session_id] = result
+            
+            # Extract response from messages
+            response_message = ""
+            if result.get("messages"):
+                # Get the last assistant message
+                for msg in reversed(result.get("messages", [])):
+                    if msg.get("role") == "assistant":
+                        response_message = msg.get("content", "")
+                        break
+            
+            if not response_message:
+                response_message = "Processing your request..."
+            
+            # Check if we've reached the end
+            deployment_complete = result.get("phase_status", {}).get("deployment") == "complete"
+            
+            return AgentResponse(
+                message=response_message,
+                status="success",
+                data={
+                    "current_phase": result.get("current_phase", "initiation"),
+                    "completed_phases": [
+                        phase for phase, status in result.get("phase_status", {}).items()
+                        if status == "complete"
+                    ],
+                    "locked_decisions": len(result.get("design_decisions", [])),
+                    "deployment_complete": deployment_complete,
+                    "sacred_continuity": True
+                }
+            )
+            
+        except Exception as e:
+            logger.error(f"StateGraph workflow error: {str(e)}")
+            return AgentResponse(
+                message=f"Error in StateGraph workflow: {str(e)}",
+                status="error",
+                data={"error": str(e)}
             )
     
     async def _reset_workflow(self, session_id: str) -> AgentResponse:

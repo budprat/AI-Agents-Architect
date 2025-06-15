@@ -33,6 +33,11 @@ plotly>=5.15.0
 dspy-ai>=2.4.0
 datasets>=2.14.0
 
+# LangGraph for Advanced Workflow Orchestration
+langgraph>=0.2.0
+langchain>=0.3.0
+langchain-core>=0.3.0
+
 # LLM and AI Dependencies
 openai>=1.0.0
 anthropic>=0.3.0
@@ -65,6 +70,7 @@ cryptography>=3.0.0
 opentelemetry-api>=1.31.0
 opentelemetry-sdk>=1.31.0
 opentelemetry-exporter-gcp-trace>=1.9.0
+langfuse>=2.0.0
 
 # Utilities
 graphviz>=0.20.2
