@@ -80,6 +80,9 @@ protobuf>=3.20.2,<7.0.0
 packaging>=14.3
 typing-extensions>=4.8.0
 
+# Bias Detection Dependencies
+sentence-transformers>=2.2.0
+
 # Development Dependencies (Optional)
 pytest>=7.4.0
 pytest-asyncio>=0.21.0

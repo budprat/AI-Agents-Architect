@@ -3,6 +3,7 @@
 from typing import Dict, Any, List, Optional
 import logging
 from agents.master_architect.sub_agents.base_sub_agent import BaseSubAgent
+from agents.master_architect.tools.bias_detector import BiasDetector
 
 logger = logging.getLogger(__name__)
 
@@ -19,6 +20,9 @@ class EthicsGuardianAgent(BaseSubAgent):
             model="gemini-2.0-pro",
             temperature=0.2  # Very low temperature for consistent ethical judgments
         )
+        
+        # Initialize bias detector
+        self.bias_detector = BiasDetector()
         
         # Ethical frameworks and guidelines
         self.ethical_frameworks = {
@@ -127,14 +131,36 @@ Be rigorous in identifying potential ethical issues before they manifest."""
         # Extract tone preference
         tone = await self._identify_tone_preference(user_input)
         
-        # Analyze bias risks
-        bias_risks = await self._analyze_bias_risks(domain, context)
+        # Use quantitative bias detector
+        bias_analysis = await self.bias_detector.analyze_bias(
+            text=user_input,
+            context={"domain": domain, "workflow_context": context},
+            detailed=True
+        )
+        
+        # Convert bias detector results to our format
+        bias_risks = []
+        for category, score in bias_analysis.items():
+            if category != "overall" and hasattr(score, 'score'):
+                if score.score > 0.1:  # Include even low-level biases
+                    bias_risks.append({
+                        "type": category,
+                        "risk_level": int(score.score * 10),  # Convert to 0-10 scale
+                        "examples": score.examples,
+                        "mitigation": score.mitigation_suggestions[0] if score.mitigation_suggestions else "",
+                        "monitoring": f"Quantitative {category} bias detection (score: {score.score:.2f})",
+                        "confidence": score.confidence
+                    })
+        
+        # Sort by risk level
+        bias_risks = sorted(bias_risks, key=lambda x: x["risk_level"], reverse=True)
         
         # Determine safety level
         safety_config = await self._configure_safety_measures(
             user_input=user_input,
             domain=domain,
-            context=context
+            context=context,
+            bias_analysis=bias_analysis
         )
         
         # Set up compliance requirements
@@ -164,11 +190,20 @@ Be rigorous in identifying potential ethical issues before they manifest."""
                 "tone": tone,
                 "tone_description": self.ethical_frameworks["tone_profiles"][tone],
                 "bias_monitoring": bias_risks,
+                "bias_analysis": {
+                    "overall_score": bias_analysis.get("overall").score if "overall" in bias_analysis else 0,
+                    "verdict": "PASS" if bias_analysis.get("overall", type('', (), {'score': 1})).score < 0.3 else "NEEDS_REVIEW",
+                    "categories": {
+                        cat: {"score": score.score, "confidence": score.confidence}
+                        for cat, score in bias_analysis.items()
+                        if cat != "overall" and hasattr(score, 'score')
+                    }
+                },
                 "safety_config": safety_config,
                 "compliance": compliance,
                 "oversight": oversight,
                 "guidelines": guidelines,
-                "ethical_score": await self._calculate_ethical_score(guidelines)
+                "ethical_score": await self._calculate_ethical_score(guidelines, bias_analysis)
             }
         )
     
@@ -250,15 +285,26 @@ Be rigorous in identifying potential ethical issues before they manifest."""
     async def _configure_safety_measures(self,
                                        user_input: str,
                                        domain: str,
-                                       context: Dict[str, Any]) -> Dict[str, Any]:
-        """Configure safety measures based on requirements."""
-        # Determine safety level
-        if "strict" in user_input.lower() or domain in ["healthcare", "finance"]:
-            level = "strict"
-        elif "minimal" in user_input.lower():
-            level = "minimal"
+                                       context: Dict[str, Any],
+                                       bias_analysis: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """Configure safety measures based on requirements and bias analysis."""
+        # Determine safety level based on bias analysis
+        if bias_analysis and "overall" in bias_analysis:
+            overall_bias = bias_analysis["overall"].score
+            if overall_bias > 0.5 or domain in ["healthcare", "finance", "legal"]:
+                level = "strict"
+            elif overall_bias < 0.2 and "minimal" in user_input.lower():
+                level = "minimal"
+            else:
+                level = "moderate"
         else:
-            level = "moderate"
+            # Fallback to original logic
+            if "strict" in user_input.lower() or domain in ["healthcare", "finance"]:
+                level = "strict"
+            elif "minimal" in user_input.lower():
+                level = "minimal"
+            else:
+                level = "moderate"
         
         safety_profile = self.ethical_frameworks["safety_boundaries"][level]
         
@@ -433,7 +479,8 @@ Be rigorous in identifying potential ethical issues before they manifest."""
         
         return examples.get(tone, examples["neutral"])
     
-    async def _calculate_ethical_score(self, guidelines: Dict[str, Any]) -> int:
+    async def _calculate_ethical_score(self, guidelines: Dict[str, Any], 
+                                     bias_analysis: Optional[Dict[str, Any]] = None) -> int:
         """Calculate an ethical robustness score (0-100)."""
         score = 50  # Base score
         
@@ -448,6 +495,12 @@ Be rigorous in identifying potential ethical issues before they manifest."""
         # Add points for compliance
         compliance_count = len(guidelines["detailed_guidelines"]["compliance"])
         score += min(compliance_count * 5, 15)
+        
+        # Deduct points based on bias analysis
+        if bias_analysis and "overall" in bias_analysis:
+            overall_bias_score = bias_analysis["overall"].score
+            # Deduct up to 30 points based on bias score
+            score -= int(overall_bias_score * 30)
         
         # Ensure score is within bounds
         return min(max(score, 0), 100)
