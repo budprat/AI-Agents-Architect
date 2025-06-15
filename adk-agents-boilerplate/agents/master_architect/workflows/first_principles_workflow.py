@@ -559,8 +559,159 @@ Accept this configuration?"""
             }
         )
     
-    # Continue with remaining phases...
-    # (output_design, validation_testing, deployment_prep similar pattern)
+    async def output_design(self, state: FirstPrinciplesState) -> Command:
+        """Design output format based on use case"""
+        
+        analysis = state.get("use_case_analysis")
+        discoveries = state.get("domain_discoveries", {})
+        
+        # Import the new designer
+        from agents.master_architect.designers.output_format_designer import OutputFormatDesigner
+        designer = OutputFormatDesigner()
+        
+        # Design output from first principles
+        output_design = await designer.design_from_first_principles(
+            use_case_analysis=analysis,
+            domain_requirements=discoveries
+        )
+        
+        output_prompt = f"""📤 **Output Format Design (Derived from Use Case)**
+
+Based on who will use your agent and how, I've designed:
+
+**Primary Format**: {output_design.primary_format}
+- Chosen because: {output_design.design_rationale.get('format_decisions', '')}
+
+**Audience-Specific Formats**:
+{self._format_audience_formats(output_design.information_architecture)}
+
+**Delivery Patterns**:
+{self._format_delivery_patterns(output_design.delivery_patterns)}
+
+**Progressive Disclosure**:
+{self._format_progressive_disclosure(output_design.progressive_disclosure)}
+
+**Accessibility Features**:
+{self._format_items(output_design.accessibility_features[:5])}
+
+**Example Output**:
+```
+{list(output_design.example_outputs.values())[0] if output_design.example_outputs else 'No example available'}
+```
+
+This output design is specifically tailored to your use case needs.
+
+Ready to proceed with validation?"""
+        
+        # Lock output design
+        design_decision = {
+            "phase": "output_design",
+            "timestamp": datetime.utcnow().isoformat(),
+            "decisions": {
+                "primary_format": output_design.primary_format,
+                "delivery_patterns": len(output_design.delivery_patterns),
+                "accessibility_features": len(output_design.accessibility_features),
+                "audience_specific": True
+            },
+            "locked": True,
+            "rationale": "Output format derived from consumer analysis"
+        }
+        
+        return Command(
+            goto="continuity_check",
+            update={
+                "messages": [{"role": "assistant", "content": output_prompt}],
+                "design_decisions": state.get("design_decisions", []) + [design_decision],
+                "current_phase": "output_design"
+            }
+        )
+    
+    async def validation_testing(self, state: FirstPrinciplesState) -> Command:
+        """Validate against original use case requirements"""
+        
+        analysis = state.get("use_case_analysis")
+        discoveries = state.get("domain_discoveries", {})
+        
+        # Build agent spec from state
+        spec = await self._build_agent_spec(state)
+        
+        # Import the new validator
+        from agents.master_architect.validators.use_case_validator import UseCaseValidator
+        validator = UseCaseValidator()
+        
+        # Validate against use case
+        validation_result = await validator.validate_against_use_case(
+            spec=spec,
+            use_case_analysis=analysis,
+            domain_requirements=discoveries
+        )
+        
+        validation_prompt = f"""🧪 **Use Case Validation Results**
+
+**Overall Compliance**: {validation_result.overall_compliance:.1%}
+
+**Requirement Coverage**:
+{self._format_requirement_coverage(validation_result.requirement_coverage)}
+
+**Key Findings**:
+{self._format_validation_findings(validation_result)}
+
+**Unmet Requirements** ({len(validation_result.unmet_requirements)}):
+{self._format_items(validation_result.unmet_requirements[:5]) if validation_result.unmet_requirements else '✅ All requirements met'}
+
+**Over-Engineering Detected** ({len(validation_result.exceeded_requirements)}):
+{self._format_items(validation_result.exceeded_requirements) if validation_result.exceeded_requirements else '✅ No unnecessary complexity'}
+
+**Recommendations**:
+{self._format_items(validation_result.recommendations[:5]) if validation_result.recommendations else '✅ Design meets all requirements'}
+
+This validation is based on your specific use case, not generic tests.
+
+{self._get_validation_decision_prompt(validation_result)}"""
+        
+        return Command(
+            goto="continuity_check",
+            update={
+                "messages": [{"role": "assistant", "content": validation_prompt}],
+                "validation_result": validation_result,
+                "current_phase": "validation_testing"
+            }
+        )
+    
+    async def deployment_prep(self, state: FirstPrinciplesState) -> Command:
+        """Prepare deployment package"""
+        
+        deployment_prompt = f"""📦 **Deployment Package Ready**
+
+Your agent has been designed from first principles:
+
+**Problem Solved**: {state.get('use_case_analysis').problem_statement}
+
+**Key Design Decisions**:
+{self._format_design_summary(state.get('design_decisions', []))}
+
+**Validation Status**: {self._get_validation_status(state.get('validation_result'))}
+
+**Unique Aspects** (derived from your use case):
+{self._format_unique_aspects(state)}
+
+**Next Steps**:
+1. Review the generated code
+2. Test with your actual users
+3. Monitor against original success criteria
+4. Iterate based on real-world feedback
+
+Your agent is optimized specifically for your use case, not generic patterns.
+
+Ready to generate the final package?"""
+        
+        return Command(
+            goto=END,
+            update={
+                "messages": [{"role": "assistant", "content": deployment_prompt}],
+                "workflow_complete": True
+            }
+        )
     
     # Helper methods
     
@@ -705,19 +856,6 @@ Accept this configuration?"""
         
         return "deployment_prep"
     
-    # Placeholder methods for remaining phases
-    async def output_design(self, state: FirstPrinciplesState) -> Command:
-        """Design output format based on use case"""
-        return Command(goto="continuity_check")
-    
-    async def validation_testing(self, state: FirstPrinciplesState) -> Command:
-        """Validate against original requirements"""
-        return Command(goto="continuity_check")
-    
-    async def deployment_prep(self, state: FirstPrinciplesState) -> Command:
-        """Prepare deployment package"""
-        return Command(goto=END)
-    
     async def continuity_check(self, state: FirstPrinciplesState) -> Command:
         """Check continuity of decisions"""
         return Command(goto="review_checkpoint")
@@ -725,3 +863,178 @@ Accept this configuration?"""
     async def review_checkpoint(self, state: FirstPrinciplesState) -> Command:
         """Review and approval checkpoint"""
         return Command(goto=self._route_from_review(state))
+    
+    # Additional helper methods for output design and validation
+    
+    def _format_audience_formats(self, info_architecture: Dict[str, Any]) -> str:
+        """Format audience-specific output formats"""
+        if not info_architecture:
+            return "• Standard format for all users"
+        
+        output = ""
+        if "hierarchy" in info_architecture:
+            for level, items in info_architecture["hierarchy"].items():
+                if items:
+                    output += f"• **{level.title()}**: {', '.join(items[:3])}\n"
+        
+        return output or "• Unified format design"
+    
+    def _format_delivery_patterns(self, patterns: List[Dict[str, Any]]) -> str:
+        """Format delivery patterns"""
+        if not patterns:
+            return "• Standard request-response delivery"
+        
+        output = ""
+        for pattern in patterns[:3]:
+            output += f"• **{pattern.get('type', 'Unknown').title()}**: "
+            output += f"{', '.join(pattern.get('outputs', [])[:2])}\n"
+        
+        return output
+    
+    def _format_progressive_disclosure(self, progressive: Dict[str, Any]) -> str:
+        """Format progressive disclosure strategy"""
+        if not progressive or "levels" not in progressive:
+            return "• Single-level information display"
+        
+        output = ""
+        for level in progressive["levels"][:3]:
+            output += f"• **{level.get('level', 'Level')}**: "
+            output += f"{level.get('format', 'standard')} view\n"
+        
+        return output
+    
+    def _format_requirement_coverage(self, coverage: Dict[str, bool]) -> str:
+        """Format requirement coverage results"""
+        total = len(coverage)
+        met = sum(1 for v in coverage.values() if v)
+        
+        output = f"**{met}/{total} requirements met** ({met/total*100:.0f}%)\n\n"
+        
+        # Group by type
+        by_type = {}
+        for req, is_met in coverage.items():
+            req_type = req.split("_")[0]
+            if req_type not in by_type:
+                by_type[req_type] = {"met": 0, "total": 0}
+            by_type[req_type]["total"] += 1
+            if is_met:
+                by_type[req_type]["met"] += 1
+        
+        for req_type, counts in by_type.items():
+            emoji = "✅" if counts["met"] == counts["total"] else "⚠️"
+            output += f"{emoji} **{req_type.title()}**: {counts['met']}/{counts['total']}\n"
+        
+        return output
+    
+    def _format_validation_findings(self, result) -> str:
+        """Format key validation findings"""
+        findings = []
+        
+        if hasattr(result, 'scenario_results'):
+            passed = sum(1 for r in result.scenario_results if r.get("passed"))
+            total = len(result.scenario_results)
+            findings.append(f"Scenarios: {passed}/{total} passed")
+        
+        if hasattr(result, 'detailed_report') and result.detailed_report:
+            report = result.detailed_report
+            if "summary" in report and "critical_failures" in report["summary"]:
+                critical = len(report["summary"]["critical_failures"])
+                if critical > 0:
+                    findings.append(f"⚠️ {critical} critical failures")
+        
+        return "\n".join(f"• {finding}" for finding in findings) or "• All validations passed"
+    
+    def _get_validation_decision_prompt(self, result) -> str:
+        """Get appropriate prompt based on validation results"""
+        if result.overall_compliance >= 0.9:
+            return "\n✅ **Excellent compliance!** Ready to proceed to deployment?"
+        elif result.overall_compliance >= 0.7:
+            return "\n⚠️ **Good compliance with some gaps.** Would you like to address the recommendations before proceeding?"
+        else:
+            return "\n❌ **Significant gaps detected.** We should address the critical issues. Would you like me to help fix them?"
+    
+    def _format_design_summary(self, decisions: List[Dict[str, Any]]) -> str:
+        """Format summary of design decisions"""
+        if not decisions:
+            return "No decisions recorded"
+        
+        output = ""
+        for decision in decisions[:5]:  # Top 5 decisions
+            phase = decision.get("phase", "unknown").replace("_", " ").title()
+            output += f"• **{phase}**: "
+            
+            # Extract key decision info
+            dec_data = decision.get("decisions", {})
+            if isinstance(dec_data, dict):
+                key_info = list(dec_data.items())[:2]
+                output += ", ".join(f"{k}={v}" for k, v in key_info)
+            else:
+                output += str(dec_data)[:50]
+            
+            output += "\n"
+        
+        return output
+    
+    def _get_validation_status(self, result) -> str:
+        """Get validation status summary"""
+        if not result:
+            return "Not validated"
+        
+        compliance = getattr(result, 'overall_compliance', 0)
+        if compliance >= 0.9:
+            return f"✅ Excellent ({compliance:.0%})"
+        elif compliance >= 0.7:
+            return f"⚠️ Good ({compliance:.0%})"
+        else:
+            return f"❌ Needs improvement ({compliance:.0%})"
+    
+    def _format_unique_aspects(self, state: FirstPrinciplesState) -> str:
+        """Format unique aspects derived from use case"""
+        aspects = []
+        
+        # From use case analysis
+        if state.get("use_case_analysis"):
+            analysis = state["use_case_analysis"]
+            if hasattr(analysis, 'hard_constraints') and analysis.hard_constraints:
+                aspects.append(f"Optimized for: {', '.join(analysis.hard_constraints[:2])}")
+        
+        # From domain discoveries
+        if state.get("domain_discoveries"):
+            discoveries = state["domain_discoveries"]
+            if "edge_cases" in discoveries and len(discoveries["edge_cases"]) > 5:
+                aspects.append(f"Handles {len(discoveries['edge_cases'])} specific edge cases")
+        
+        # From pipeline
+        if state.get("logical_pipeline"):
+            pipeline = state["logical_pipeline"]
+            if pipeline.get("pattern") != "sequential":
+                aspects.append(f"Custom {pipeline['pattern']} architecture")
+        
+        return "\n".join(f"• {aspect}" for aspect in aspects) or "• Tailored to your specific requirements"
+    
+    async def _build_agent_spec(self, state: FirstPrinciplesState) -> Any:
+        """Build agent spec from workflow state"""
+        from agents.master_architect.models import AgentDesignSpec
+        
+        analysis = state.get("use_case_analysis")
+        
+        # Extract decisions
+        decisions = state.get("design_decisions", [])
+        domain_decision = next((d for d in decisions if d["phase"] == "domain_discovery"), {})
+        pipeline_decision = next((d for d in decisions if d["phase"] == "pipeline_construction"), {})
+        output_decision = next((d for d in decisions if d["phase"] == "output_design"), {})
+        
+        spec = AgentDesignSpec(
+            name=f"{state.get('domain', 'custom')}_agent",
+            domain=state.get("domain", "general"),
+            purpose=analysis.problem_statement if analysis else "",
+            target_users=analysis.primary_users if analysis else [],
+            domain_config=state.get("domain_discoveries", {}),
+            pipeline_config={
+                "pattern": pipeline_decision.get("decisions", {}).get("pattern", "sequential")
+            },
+            output_format=output_decision.get("decisions", {}),
+            selected_modules=state.get("selected_modules", [])
+        )
+        
+        return spec
