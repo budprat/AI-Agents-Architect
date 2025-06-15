@@ -77,6 +77,14 @@ class AgentDesignSpec(BaseModel):
     validation_feedback: List[str] = Field(default_factory=list, description="Validation feedback")
 
 
+class ModuleConfig(BaseModel):
+    """Configuration for a module used in requirements mapping."""
+    type: str = Field(description="Module type (core, specialized, domain, tool)")
+    name: str = Field(description="Module name")
+    config: Dict[str, Any] = Field(default_factory=dict, description="Module-specific configuration")
+    priority: Optional[int] = Field(default=1, description="Module priority for selection")
+
+
 class CapabilityModule(BaseModel):
     """Definition of a capability module."""
     id: str = Field(description="Unique module identifier")

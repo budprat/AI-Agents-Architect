@@ -16,6 +16,7 @@ from agents.master_architect.workflows.design_workflow import DesignWorkflow
 from agents.master_architect.builders.agent_builder import AgentBuilder
 from agents.master_architect.modules.module_registry import ModuleRegistry
 from agents.master_architect.validators.simulation_validator import SimulationValidator
+from agents.master_architect.requirements_mapper import RequirementsMapper
 from common.models import AgentResponse
 import json
 
@@ -38,6 +39,7 @@ class MasterArchitectAgent(BaseAgent):
         self.agent_builder = AgentBuilder()
         self.module_registry = ModuleRegistry()
         self.validator = SimulationValidator()
+        self.requirements_mapper = RequirementsMapper()
         
     def get_default_instruction(self) -> str:
         """Get the default instruction for the Master Architect."""
@@ -107,6 +109,8 @@ Always maintain design continuity throughout the process and ensure all decision
                 return await self._run_simulation(state)
             elif request.lower() in ["deploy", "generate", "build"]:
                 return await self._generate_agent(state)
+            elif request.lower().startswith("quick:") or request.lower().startswith("fast:"):
+                return await self._quick_create_agent(session_id, request)
             
             # Process through current workflow step
             response = await self.design_workflow.process_step(state, request)
@@ -297,4 +301,136 @@ Your agent is ready! 🚀"""
                         "deploy_code": generated.deploy_code
                     }
                 }
+            )
+    
+    async def _quick_create_agent(self, session_id: str, request: str) -> AgentResponse:
+        """Quick create an agent using natural language requirements mapping."""
+        try:
+            # Extract the natural language description
+            description = request.split(":", 1)[1].strip() if ":" in request else request
+            
+            # Map requirements
+            try:
+                mapped_requirements = await self.requirements_mapper.map_requirements(
+                    request=description,
+                    context={"mode": "quick_create"}
+                )
+            except ValueError as e:
+                # Handle clarification needs
+                return AgentResponse(
+                    message=f"I need some clarification to create your agent:\n\n{str(e)}\n\n" +
+                           "Please provide more details or use the full workflow for a guided process.",
+                    success=False
+                )
+            
+            # Create design spec from mapped requirements
+            state = self.workflow_states.get(session_id, WorkflowState(
+                design_spec=AgentDesignSpec(
+                    name="",
+                    display_name="",
+                    description="",
+                    domain="",
+                    purpose=""
+                )
+            ))
+            
+            # Extract agent name from description
+            import re
+            name_match = re.search(r'(?:create|build|make)\s+(?:a|an)\s+(\w+)', description.lower())
+            agent_name = name_match.group(1) if name_match else "custom_agent"
+            
+            # Populate design spec
+            state.design_spec.name = agent_name.lower().replace(" ", "_")
+            state.design_spec.display_name = agent_name.title()
+            state.design_spec.description = description
+            state.design_spec.domain = mapped_requirements.intents[0] if mapped_requirements.intents else "general"
+            state.design_spec.purpose = f"Agent created from: {description[:100]}..."
+            
+            # Set core tasks based on capabilities
+            state.design_spec.core_tasks = mapped_requirements.capabilities
+            
+            # Set modules (as list of module IDs)
+            state.design_spec.selected_modules = [
+                f"{m.type}_{m.name}"
+                for m in mapped_requirements.modules
+            ]
+            
+            # Store module configurations separately
+            state.design_spec.module_configs = {
+                f"{m.type}_{m.name}": m.config
+                for m in mapped_requirements.modules
+            }
+            
+            # Apply constraints
+            if "safety" in mapped_requirements.constraints:
+                state.design_spec.ethical_guidelines.extend([
+                    f"Safety constraint: {k}={v}" 
+                    for k, v in mapped_requirements.constraints["safety"].items()
+                ])
+            
+            if "performance" in mapped_requirements.constraints:
+                # Store performance constraints in metadata
+                state.design_spec.temperature = 0.5 if mapped_requirements.constraints["performance"].get("optimization_level") == "high" else 0.7
+            
+            # Mark all steps as completed for quick create
+            state.completed_steps = list(WorkflowStep)
+            state.current_step = WorkflowStep.DEPLOYMENT
+            
+            # Save state
+            self.workflow_states[session_id] = state
+            
+            # Generate agent
+            generated = await self.agent_builder.generate_agent(state.design_spec)
+            
+            # Prepare response
+            validation_info = mapped_requirements.metadata.get("validation", {})
+            
+            response_message = f"""## 🚀 Quick Agent Created!
+
+**Natural Language Request**: "{description}"
+
+### Mapped Technical Requirements:
+- **Intents**: {', '.join(mapped_requirements.intents)}
+- **Capabilities**: {', '.join(mapped_requirements.capabilities[:5])}{'...' if len(mapped_requirements.capabilities) > 5 else ''}
+- **Modules**: {len(mapped_requirements.modules)} modules selected
+- **Constraints Applied**: {', '.join(mapped_requirements.constraints.keys())}
+
+### Validation Status:
+- **Valid**: {'✅ Yes' if validation_info.is_valid else '❌ No'}
+{('- **Issues**: ' + ', '.join(validation_info.issues)) if hasattr(validation_info, 'issues') and validation_info.issues else ''}
+{('- **Suggestions**: ' + ', '.join(validation_info.suggestions)) if hasattr(validation_info, 'suggestions') and validation_info.suggestions else ''}
+
+### Generated Agent:
+- **Name**: {generated.agent_name}
+- **Domain**: {state.design_spec.domain}
+- **Modules**: {', '.join(state.design_spec.selected_modules[:3])}{'...' if len(state.design_spec.selected_modules) > 3 else ''}
+
+The agent has been generated! You can:
+1. Type `deploy` to save the agent to disk
+2. Type `simulate` to test the agent
+3. Type `status` to see the full configuration
+4. Continue refining with the normal workflow
+
+Or start over with a new quick create: `quick: <your description>`"""
+            
+            return AgentResponse(
+                message=response_message,
+                success=True,
+                data={
+                    "quick_create": True,
+                    "mapped_requirements": {
+                        "intents": mapped_requirements.intents,
+                        "capabilities": mapped_requirements.capabilities,
+                        "modules": [m.name for m in mapped_requirements.modules],
+                        "constraints": mapped_requirements.constraints
+                    }
+                }
+            )
+            
+        except Exception as e:
+            logger.error(f"Error in quick create: {str(e)}")
+            return AgentResponse(
+                message=f"Quick create failed: {str(e)}\n\n" +
+                       "You can use the full workflow for a guided process instead.",
+                success=False
             )

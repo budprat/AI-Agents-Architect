@@ -33,7 +33,7 @@ class StreamingModule(BaseModule):
         self.stream_flush_interval = {flush_interval}
         self.enable_markdown_parsing = {enable_markdown}
         self.enable_chunking = {enable_chunks}
-        self.active_streams = {}
+        self.active_streams = {{}}
         
         # Initialize markdown parser if enabled
         if self.enable_markdown_parsing:
@@ -53,10 +53,10 @@ class StreamingModule(BaseModule):
         
         # Create stream buffer
         stream_buffer = []
-        stream_id = f"{session_id}_{int(time.time())}"
+        stream_id = f"{{session_id}}_{{int(time.time())}}"
         
         # Initialize stream state
-        self.active_streams[stream_id] = {
+        self.active_streams[stream_id] = {{
             "buffer": stream_buffer,
             "complete": False,
             "format": format_type,
@@ -80,7 +80,7 @@ class StreamingModule(BaseModule):
             await self._flush_stream_buffer(stream_id, final=True)
             
         except Exception as e:
-            logger.error(f"Streaming error: {str(e)}")
+            logger.error(f"Streaming error: {{str(e)}}")
             self.active_streams[stream_id]["error"] = str(e)
         finally:
             self.active_streams[stream_id]["complete"] = True
@@ -142,7 +142,7 @@ class StreamingModule(BaseModule):
         """Send a stream chunk to the client."""
         # This is where you'd integrate with your actual streaming transport
         # For now, we'll just log it
-        logger.debug(f"Stream {stream_id} chunk: {len(chunk)} bytes")
+        logger.debug(f"Stream {{stream_id}} chunk: {{len(chunk)}} bytes")
         
         # In a real implementation, this would send to:
         # - WebSocket connection
@@ -153,11 +153,11 @@ class StreamingModule(BaseModule):
         # Example WebSocket implementation:
         # if hasattr(self, 'websocket_connections'):
         #     for ws in self.websocket_connections.get(stream_id, []):
-        #         await ws.send_json({
+        #         await ws.send_json({{
         #             "type": "stream_chunk",
         #             "stream_id": stream_id,
         #             "data": chunk
-        #         })
+        #         }})
     
     async def create_streaming_response(self, request: str, session_id: str):
         """Create a streaming response for a request.
@@ -169,7 +169,7 @@ class StreamingModule(BaseModule):
         Returns:
             Stream ID for tracking
         """
-        stream_id = f"{session_id}_{int(time.time() * 1000)}"
+        stream_id = f"{{session_id}}_{{int(time.time() * 1000)}}"
         
         async def response_generator():
             # This would integrate with your LLM to get streaming tokens
@@ -208,16 +208,16 @@ class StreamingModule(BaseModule):
             Stream status information
         """
         if stream_id not in self.active_streams:
-            return {"status": "not_found"}
+            return {{"status": "not_found"}}
         
         stream_state = self.active_streams[stream_id]
-        return {
+        return {{
             "status": "complete" if stream_state["complete"] else "active",
             "chunks_sent": stream_state["chunks_sent"],
             "bytes_sent": stream_state["bytes_sent"],
             "format": stream_state["format"],
             "error": stream_state.get("error")
-        }
+        }}
     
     async def cancel_stream(self, stream_id: str) -> bool:
         """Cancel an active stream.
@@ -252,7 +252,7 @@ class StreamingModule(BaseModule):
             del self.active_streams[stream_id]
         
         if to_remove:
-            logger.info(f"Cleaned up {len(to_remove)} old streams")
+            logger.info(f"Cleaned up {{len(to_remove)}} old streams")
 '''
     
     def generate_imports(self) -> List[str]:

@@ -1,0 +1,99 @@
+"""Configuration for Customer."""
+
+AGENT_CONFIG = {
+    "agent": {
+        "name": "customer",
+        "display_name": "Customer",
+        "version": "1.0.0",
+        "description": "create a customer service chatbot that can answer product questions, handle complaints, and remember past conversations",
+        "domain": "creative",
+        "purpose": "Agent created from: create a customer service chatbot that can answer product questions, handle complaints, and remember..."
+    },
+    "behavior": {
+        "emotional_tone": "professional",
+        "bias_detection": true,
+        "ethical_guidelines": [
+            "Safety constraint: content_filtering=True"
+        ],
+        "safety_boundaries": []
+    },
+    "capabilities": {
+        "core_tasks": [
+            "question_answering",
+            "context_tracking",
+            "base_agent",
+            "task_queue",
+            "memory_module",
+            "knowledge_retrieval",
+            "multi_agent_orchestration"
+        ],
+        "input_types": [],
+        "selected_modules": [
+            "core_memory",
+            "core_context_manager",
+            "specialized_multi_agent_orchestration",
+            "core_communication_bus",
+            "core_task_scheduler",
+            "specialized_ethical_scaffolding",
+            "specialized_content_filter",
+            "specialized_bias_detection",
+            "core_error_handler",
+            "core_monitoring"
+        ]
+    },
+    "pipeline": {
+        "logic_flow": "",
+        "decision_rules": {}
+    },
+    "deployment": {
+        "model": "gemini-1.5-flash",
+        "temperature": 0.7,
+        "max_tokens": null,
+        "output_format": "paragraphs"
+    }
+}
+
+# Model configuration
+MODEL_CONFIG = {
+    "model": "gemini-1.5-flash",
+    "temperature": 0.7,
+    "max_tokens": None,
+    "top_p": 0.9,
+    "frequency_penalty": 0.0,
+    "presence_penalty": 0.0
+}
+
+# Safety configuration  
+SAFETY_CONFIG = {
+    "bias_detection": true,
+    "content_filtering": True,
+    "pii_detection": True,
+    "max_retries": 3,
+    "timeout": 30
+}
+
+# Output configuration
+OUTPUT_CONFIG = {
+    "format": "paragraphs",
+    "streaming": False,
+    "include_metadata": True
+}
+
+# Module configuration
+MODULE_CONFIG = {
+    "enabled_modules": ["core_memory", "core_context_manager", "specialized_multi_agent_orchestration", "core_communication_bus", "core_task_scheduler", "specialized_ethical_scaffolding", "specialized_content_filter", "specialized_bias_detection", "core_error_handler", "core_monitoring"],
+    "module_settings": {
+        "memory": {
+            "max_conversation_length": 100,
+            "entity_limit": 500
+        },
+        "analytics": {
+            "track_performance": True,
+            "report_interval": 3600
+        },
+        "security": {
+            "rate_limit": 100,
+            "require_auth": False
+        }
+    }
+}

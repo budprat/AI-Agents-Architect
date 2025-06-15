@@ -32,7 +32,20 @@ class ModuleRegistry:
                 RAGModule,
                 StreamingModule,
                 MultiModalModule,
-                CodeExecutionModule
+                CodeExecutionModule,
+                EthicalScaffoldingModule,
+                EmotionalIntelligenceModule,
+                ContinuousLearningModule,
+                SacredSpaceController,
+                MultiAgentOrchestration,
+                MetaIntelligenceLayer
+            )
+            
+            from .specialized.domain import (
+                MedicalTriageModule,
+                LegalAnalyzerModule,
+                FinancialRiskModule,
+                CreativeContinuityModule
             )
             
             # Create instances and convert to CapabilityModule format
@@ -41,15 +54,35 @@ class ModuleRegistry:
                 RAGModule(),
                 StreamingModule(),
                 MultiModalModule(),
-                CodeExecutionModule()
+                CodeExecutionModule(),
+                EthicalScaffoldingModule(),
+                EmotionalIntelligenceModule(),
+                ContinuousLearningModule(),
+                SacredSpaceController(),
+                MultiAgentOrchestration(),
+                MetaIntelligenceLayer(),
+                MedicalTriageModule(),
+                LegalAnalyzerModule(),
+                FinancialRiskModule(),
+                CreativeContinuityModule()
             ]
             
             for module in specialized_modules:
+                # Determine category based on module type
+                if hasattr(module, 'name') and any(domain in module.name for domain in ['medical', 'legal', 'financial', 'creative']):
+                    category = "domain_expert"
+                elif hasattr(module, 'name') and any(feature in module.name for feature in ['ethical', 'emotional']):
+                    category = "safety"
+                elif hasattr(module, 'name') and 'continuous_learning' in module.name:
+                    category = "advanced"
+                else:
+                    category = "advanced"
+                
                 # Convert specialized module to CapabilityModule
                 capability_module = CapabilityModule(
                     id=module.name,
                     name=module.name.replace('_', ' ').title(),
-                    category="advanced",
+                    category=category,
                     description=module.description,
                     implementation=module.generate_code({}),
                     configuration={
@@ -57,12 +90,26 @@ class ModuleRegistry:
                         "dependencies": module.get_dependencies(),
                         "init_code": module.get_initialization_code({})
                     },
-                    compatible_domains=[]  # Compatible with all domains
+                    compatible_domains=self._get_compatible_domains(module.name)
                 )
                 self.register_module(capability_module)
                 
         except Exception as e:
             logger.error(f"Failed to load specialized modules: {str(e)}")
+    
+    def _get_compatible_domains(self, module_name: str) -> List[str]:
+        """Determine compatible domains for a module based on its name."""
+        # Domain-specific modules
+        if "medical" in module_name:
+            return ["healthcare", "medical", "health"]
+        elif "legal" in module_name:
+            return ["legal", "compliance", "regulatory"]
+        elif "financial" in module_name:
+            return ["finance", "banking", "investment", "trading"]
+        elif "creative" in module_name:
+            return ["creative", "entertainment", "media", "gaming"]
+        # All other modules are compatible with all domains
+        return []
     
     def register_module(self, module: CapabilityModule):
         """Register a new capability module."""
