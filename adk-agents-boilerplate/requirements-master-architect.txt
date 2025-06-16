@@ -1,0 +1,71 @@
+# Master Architect V2.0 Core Dependencies
+# =======================================
+
+# Streamlit for chat interface
+streamlit>=1.29.0
+
+# LangGraph for workflow orchestration
+langgraph>=0.2.0
+langchain>=0.3.0
+langchain-core>=0.3.0
+
+# DSPy for prompt optimization
+dspy-ai>=2.4.0
+
+# Observability
+langfuse>=2.0.0
+opentelemetry-api>=1.31.0
+opentelemetry-sdk>=1.31.0
+opentelemetry-exporter-gcp-trace>=1.9.0
+
+# Google dependencies
+google-adk>=1.1.0
+google-genai>=1.14.0
+google-cloud-aiplatform>=1.87.0
+
+# Core Python packages
+pydantic>=2.0.0
+python-dotenv>=1.0.0
+jinja2>=3.1.2
+asyncio
+aiofiles
+typing-extensions>=4.8.0
+
+# Module-specific dependencies
+# ===========================
+
+# Emotional Intelligence & Bias Detection
+textblob>=0.17.1
+vaderSentiment>=3.3.2
+spacy>=3.7.0
+sentence-transformers>=2.2.0
+transformers>=4.35.0
+
+# Machine Learning
+scikit-learn>=1.3.0
+numpy>=1.24.0
+nltk>=3.8
+
+# Multi-modal Processing
+pillow>=10.0.0
+opencv-python>=4.8.0
+librosa>=0.10.0
+soundfile>=0.12.0
+imageio>=2.31.0
+
+# RAG Module
+chromadb>=0.4.0
+faiss-cpu>=1.7.4
+
+# MCP Integration
+httpx>=0.25.0
+websockets>=12.0
+
+# Visualization
+graphviz>=0.20.2
+matplotlib>=3.7.0
+plotly>=5.15.0
+
+# Testing
+pytest>=7.4.0
+pytest-asyncio>=0.21.0
