@@ -15,9 +15,14 @@ import psutil
 # Add the parent directory to the path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from agents.master_architect.agent import MasterArchitectAgent
 from common.models import ChatMessage, ChatSession, MessageRole
-from common.streaming_handler import StreamingHandler
+import google.generativeai as genai
+from typing import AsyncGenerator
+
+# Configure Gemini
+GOOGLE_API_KEY = os.environ.get("GOOGLE_API_KEY", "")
+if GOOGLE_API_KEY:
+    genai.configure(api_key=GOOGLE_API_KEY)
 
 # Lazy loading configuration
 LAZY_LOAD_CONFIG = {
@@ -48,20 +53,159 @@ def lazy_import(module_name: str):
         gc.collect()
     # Add other modules as needed
 
-class OptimizedMasterArchitectAgent(MasterArchitectAgent):
-    """Memory-optimized version of MasterArchitectAgent"""
+class OptimizedMasterArchitectAgent:
+    """Lightweight Master Architect implementation"""
     
-    def __init__(self, *args, **kwargs):
-        # Skip heavy module initialization
-        self._skip_heavy_modules = True
-        super().__init__(*args, **kwargs)
+    def __init__(self, agent_id: str, config: dict):
+        self.agent_id = agent_id
+        self.config = config
+        self.conversation_history = []
+        self.use_mock = not GOOGLE_API_KEY
+        if not self.use_mock:
+            self.model = genai.GenerativeModel(config.get("model", "gemini-1.5-flash"))
     
-    async def _initialize_modules(self):
-        """Override to skip heavy module initialization"""
-        if hasattr(self, '_skip_heavy_modules') and self._skip_heavy_modules:
-            st.info("Using lightweight mode - ML modules will be loaded on demand")
+    async def process_streaming(
+        self, 
+        message: str, 
+        session: ChatSession,
+        stream_handler=None
+    ) -> AsyncGenerator[ChatMessage, None]:
+        """Process message with streaming response"""
+        
+        if self.use_mock:
+            # Mock response when no API key
+            await asyncio.sleep(0.1)
+            mock_response = self._get_mock_response(message)
+            for word in mock_response.split():
+                yield ChatMessage(role=MessageRole.ASSISTANT, content=word + " ")
+                await asyncio.sleep(0.02)
             return
-        await super()._initialize_modules()
+        
+        # Add context about being Master Architect
+        system_prompt = """You are the Master Architect v2.0, an AI assistant that helps design and build custom AI agents.
+
+Your workflow includes:
+1. Understanding Requirements
+2. Analyzing Domain
+3. Designing Capabilities
+4. Selecting Tools
+5. Creating Architecture
+6. Implementing Agent
+7. Testing & Validation
+8. Deployment Planning
+
+Respond helpfully to agent design requests."""
+        
+        # Build conversation
+        self.conversation_history.append({"role": "user", "parts": [message]})
+        
+        # Generate response
+        chat = self.model.start_chat(history=[
+            {"role": "user", "parts": [system_prompt]},
+            {"role": "model", "parts": ["I understand. I'm the Master Architect v2.0, ready to help you design custom AI agents."]}
+        ] + self.conversation_history[-10:])  # Keep last 10 messages
+        
+        response = await chat.send_message_async(message, stream=True)
+        
+        full_response = ""
+        async for chunk in response:
+            if chunk.text:
+                full_response += chunk.text
+                yield ChatMessage(role=MessageRole.ASSISTANT, content=chunk.text)
+        
+        # Save assistant response
+        self.conversation_history.append({"role": "model", "parts": [full_response]})
+    
+    def _get_mock_response(self, message: str) -> str:
+        """Generate mock response for testing"""
+        message_lower = message.lower()
+        
+        if "help" in message_lower or "what can" in message_lower:
+            return """I'm the Master Architect v2.0 (Running in Demo Mode - No API Key).
+
+I can help you design AI agents through an 8-step workflow:
+
+1. **Understanding Requirements** - Clarify your needs
+2. **Domain Analysis** - Identify the problem space
+3. **Capability Design** - Define agent features
+4. **Tool Selection** - Choose appropriate tools
+5. **Architecture Creation** - Design the system
+6. **Implementation** - Build the agent
+7. **Testing & Validation** - Ensure quality
+8. **Deployment Planning** - Prepare for production
+
+Try asking: "Help me design a customer service agent" or "Create a data analysis assistant"."""
+
+        elif "customer service" in message_lower:
+            return """Let's design a Customer Service Agent together!
+
+**Step 1: Understanding Requirements**
+- Handle customer inquiries 24/7
+- Provide accurate product information
+- Process returns and exchanges
+- Escalate complex issues
+
+**Step 2: Domain Analysis**
+- E-commerce/retail domain
+- Multi-channel support (chat, email)
+- Integration with CRM systems
+
+**Step 3: Key Capabilities**
+- Natural language understanding
+- Sentiment analysis for urgency
+- Knowledge base search
+- Order tracking integration
+
+**Step 4: Recommended Tools**
+- Database query tool
+- Email integration
+- Analytics dashboard
+- Ticket management system
+
+Would you like me to continue with the architecture design?"""
+
+        elif "data analysis" in message_lower or "data analyst" in message_lower:
+            return """I'll help you create a Data Analysis Agent!
+
+**Step 1: Requirements Gathering**
+- Analyze various data formats (CSV, Excel, JSON)
+- Generate insights automatically
+- Create visualizations
+- Support natural language queries
+
+**Step 2: Domain Analysis**
+- Business intelligence focus
+- Statistical analysis capability
+- Real-time data processing
+
+**Step 3: Core Capabilities**
+- Data ingestion and cleaning
+- Statistical computations
+- Chart generation
+- Anomaly detection
+
+**Step 4: Essential Tools**
+- File operations (pandas integration)
+- Database connectors
+- Visualization libraries
+- Export functionality
+
+Shall we proceed with designing the architecture?"""
+
+        else:
+            return f"""I understand you want to: "{message}"
+
+Let me guide you through designing an AI agent for this purpose.
+
+**Starting with Step 1: Understanding Requirements**
+
+Could you tell me more about:
+- What specific tasks should this agent handle?
+- Who will be the primary users?
+- What systems does it need to integrate with?
+- What are the success metrics?
+
+This will help me create the best agent design for your needs."""
 
 def initialize_session_state():
     """Initialize Streamlit session state"""
@@ -86,7 +230,7 @@ async def get_or_create_agent():
                 config={
                     "name": "Master Architect (Optimized)",
                     "description": "Memory-optimized version with lazy loading",
-                    "model": "gpt-4o-mini",  # Use smaller model
+                    "model": "gemini-1.5-flash",  # Use Gemini model
                     "temperature": 0.7,
                     "enable_modules": False,  # Disable heavy modules initially
                     "lightweight_mode": True
@@ -189,6 +333,16 @@ def main():
     # Sidebar with tips
     with st.sidebar:
         st.header("💡 Optimization Tips")
+        
+        # API Key status
+        if GOOGLE_API_KEY:
+            st.success("✅ Google API Key configured")
+        else:
+            st.warning("⚠️ Running in Demo Mode (No API Key)")
+            st.caption("Set GOOGLE_API_KEY environment variable for full functionality")
+        
+        st.divider()
+        
         st.markdown("""
         This optimized version:
         - Uses lazy loading for ML models
