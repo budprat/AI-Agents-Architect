@@ -3,7 +3,7 @@
 from typing import Dict, Optional, List, Any
 import logging
 from agents.master_architect.sub_agents.base_sub_agent import BaseSubAgent
-from agents.master_architect.sub_agents.domain_analyzer import DomainAnalyzerAgent
+from agents.master_architect.sub_agents.domain_analyzer_v2 import DomainAnalyzerV2Agent as DomainAnalyzerAgent
 from agents.master_architect.sub_agents.ethics_guardian import EthicsGuardianAgent
 from agents.master_architect.sub_agents.module_selector import ModuleSelectorAgent
 
