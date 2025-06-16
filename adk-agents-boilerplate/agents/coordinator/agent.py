@@ -68,8 +68,15 @@ def create_translator_sub_agent():
 def create_data_analysis_sub_agent():
     """Create data analysis sub-agent for coordination"""
     try:
-        from agents.data_analysis.agent import create_data_analysis_agent
-        return create_data_analysis_agent()
+        from agents.data_analyst.data_analyst.agent import DataAnalystAgent
+        data_agent = DataAnalystAgent()
+        # Create ADK agent wrapper
+        return Agent(
+            name="data_analysis",
+            description="Analyzes data and provides statistical insights",
+            model=LiteLlm(model="gemini/gemini-2.5-flash-preview-05-20", api_key=os.environ.get("GOOGLE_API_KEY")),
+            instruction=data_agent.get_default_instruction()
+        )
     except ImportError:
         # Fallback basic data analysis agent
         llm = LiteLlm(model="gemini/gemini-2.5-flash-preview-05-20", api_key=os.environ.get("GOOGLE_API_KEY"))
@@ -98,8 +105,15 @@ def create_web_research_sub_agent():
 def create_vision_sub_agent():
     """Create vision sub-agent for coordination"""
     try:
-        from agents.vision.agent import create_vision_agent
-        return create_vision_agent()
+        from agents.vision_analyst.vision_analyst.agent import VisionAnalystAgent
+        vision_agent = VisionAnalystAgent()
+        # Create ADK agent wrapper
+        return Agent(
+            name="vision",
+            description="Analyzes images and extracts visual information",
+            model=LiteLlm(model="gemini/gemini-2.5-flash-preview-05-20", api_key=os.environ.get("GOOGLE_API_KEY")),
+            instruction=vision_agent.get_default_instruction()
+        )
     except ImportError:
         # Fallback basic vision agent
         llm = LiteLlm(model="gemini/gemini-2.5-flash-preview-05-20", api_key=os.environ.get("GOOGLE_API_KEY"))

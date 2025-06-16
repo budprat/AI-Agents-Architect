@@ -12,7 +12,7 @@ from agents.base_agent import BaseAgent
 from agents.master_architect.models import (
     WorkflowStep, AgentDesignSpec, WorkflowState, GeneratedAgent
 )
-from agents.master_architect.workflows.design_workflow import DesignWorkflow
+from agents.master_architect.workflows import DesignWorkflow
 from agents.master_architect.workflows.state_graph_workflow import StateGraphWorkflow
 from agents.master_architect.builders.agent_builder import AgentBuilder
 from agents.master_architect.modules.module_registry import ModuleRegistry

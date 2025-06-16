@@ -1,7 +1,7 @@
 """Tests for Vision Analyst Agent."""
 
 import pytest
-from agents.vision-analyst.vision_analyst import VisionAnalystAgent
+from agents.vision_analyst.vision_analyst.agent import VisionAnalystAgent
 
 
 @pytest.fixture

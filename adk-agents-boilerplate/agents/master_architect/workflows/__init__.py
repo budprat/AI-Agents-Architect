@@ -1,5 +1,7 @@
 """Workflow implementations for Master Architect."""
 
-from .design_workflow import DesignWorkflow
+from .state_graph_workflow import StateGraphWorkflow
+from .state_graph_workflow import StateGraphWorkflow as DesignWorkflow
+from .first_principles_workflow import FirstPrinciplesWorkflow
 
-__all__ = ["DesignWorkflow"]
+__all__ = ["DesignWorkflow", "FirstPrinciplesWorkflow", "StateGraphWorkflow"]

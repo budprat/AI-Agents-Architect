@@ -4,7 +4,7 @@ from .weather import WeatherAgent
 from .translator import TranslatorAgent
 from .coordinator import CoordinatorAgent
 from .router import RouterAgent
-from .vision import VisionAgent
+# from .vision import VisionAgent  # Commented out - module doesn't exist
 from .web_research import WebResearchAgent
 from .master_architect import MasterArchitectAgent
 from .agent_factory import AgentFactory
@@ -19,7 +19,7 @@ __all__ = [
     "TranslatorAgent",
     "CoordinatorAgent",
     "RouterAgent",
-    "VisionAgent",
+    # "VisionAgent",  # Commented out - module doesn't exist
     "WebResearchAgent",
     "MasterArchitectAgent",
     "AgentFactory"

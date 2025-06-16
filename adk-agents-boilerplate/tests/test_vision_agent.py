@@ -1,6 +1,6 @@
 import pytest
 import base64
-from agents.vision import VisionAgent
+from agents.vision_analyst.vision_analyst.agent import VisionAnalystAgent as VisionAgent
 from agents.agent_factory import AgentFactory
 
 
