@@ -6,7 +6,8 @@ from .coordinator import CoordinatorAgent
 from .router import RouterAgent
 # from .vision import VisionAgent  # Commented out - module doesn't exist
 from .web_research import WebResearchAgent
-from .master_architect import MasterArchitectAgent
+# Temporarily disabled to fix circular import
+# from .master_architect import MasterArchitectAgent
 from .agent_factory import AgentFactory
 
 # Note: DataAnalysisAgent is available via direct import from agents.data_analysis.data_analysis_agent
@@ -21,6 +22,6 @@ __all__ = [
     "RouterAgent",
     # "VisionAgent",  # Commented out - module doesn't exist
     "WebResearchAgent",
-    "MasterArchitectAgent",
+    # "MasterArchitectAgent",  # Temporarily disabled to fix circular import
     "AgentFactory"
 ]

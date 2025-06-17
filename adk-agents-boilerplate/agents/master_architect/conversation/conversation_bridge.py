@@ -16,7 +16,7 @@ from agents.master_architect.models import (
 )
 from agents.master_architect.orchestrators.interactive_planner import InteractivePlanner
 from agents.master_architect.workflows.first_principles_workflow import FirstPrinciplesWorkflow
-from agents.master_architect.sub_agents.domain_analyzer_v2 import DomainAnalyzerV2
+from agents.master_architect.sub_agents.domain_analyzer_v2 import DomainAnalyzerV2Agent
 from agents.master_architect.modules.module_registry import ModuleRegistry
 from agents.master_architect.builders.agent_builder import AgentBuilder
 
@@ -42,7 +42,7 @@ class ConversationBridge:
         # Existing v2.0 components
         self.interactive_planner = InteractivePlanner()
         self.first_principles_workflow = FirstPrinciplesWorkflow()
-        self.domain_analyzer = DomainAnalyzerV2()
+        self.domain_analyzer = DomainAnalyzerV2Agent()
         self.module_registry = ModuleRegistry()
         self.agent_builder = AgentBuilder()
         

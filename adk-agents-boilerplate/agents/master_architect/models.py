@@ -117,6 +117,37 @@ class GeneratedAgent(BaseModel):
     documentation: str
     deployment_instructions: str
     estimated_cost: Optional[float] = None
+
+
+class CoreTask(str, Enum):
+    """Core tasks that an agent can perform."""
+    QUESTION_ANSWERING = "question_answering"
+    DATA_ANALYSIS = "data_analysis"
+    CONTENT_GENERATION = "content_generation"
+    DECISION_MAKING = "decision_making"
+    PROCESS_AUTOMATION = "process_automation"
+    MONITORING = "monitoring"
+    RESEARCH = "research"
+    COORDINATION = "coordination"
+
+
+class InteractionStyle(str, Enum):
+    """Interaction styles for agent personality."""
+    PROFESSIONAL = "professional"
+    FRIENDLY = "friendly"
+    CONCISE = "concise"
+    DETAILED = "detailed"
+    EDUCATIONAL = "educational"
+    SUPPORTIVE = "supportive"
+    ANALYTICAL = "analytical"
+    CREATIVE = "creative"
+
+
+class ValidationResult(BaseModel):
+    """Result of validation operations."""
+    is_valid: bool
+    errors: List[str] = Field(default_factory=list)
+    warnings: List[str] = Field(default_factory=list)
     # New fields for complete project
     init_code: str = Field(default="", description="__init__.py content")
     poetry_config: str = Field(default="", description="pyproject.toml content")

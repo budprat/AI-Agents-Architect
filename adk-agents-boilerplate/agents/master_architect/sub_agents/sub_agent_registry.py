@@ -185,5 +185,6 @@ def get_sub_agent_registry():
         _sub_agent_registry = SubAgentRegistry()
     return _sub_agent_registry
 
-# For backward compatibility
-sub_agent_registry = get_sub_agent_registry()
+# For backward compatibility - lazy initialization
+# sub_agent_registry = get_sub_agent_registry()
+sub_agent_registry = None  # Will be initialized on first use

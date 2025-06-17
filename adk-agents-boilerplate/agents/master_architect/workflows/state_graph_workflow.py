@@ -17,7 +17,7 @@ from agents.master_architect.models import (
     AgentDesignSpec, ModuleConfig
 )
 from common.models import AgentResponse
-from agents.master_architect.sub_agents.sub_agent_registry import sub_agent_registry
+from agents.master_architect.sub_agents.sub_agent_registry import get_sub_agent_registry
 from agents.master_architect.visualization.diagram_generator import DiagramGenerator
 from config.settings import settings
 
@@ -85,7 +85,8 @@ class StateGraphWorkflow:
         self.langfuse = langfuse_client
         
         # Initialize sub-agent registry
-        sub_agent_registry.initialize()
+        registry = get_sub_agent_registry()
+        registry.initialize()
         
         # Initialize components
         self._initialize_components()
@@ -114,7 +115,7 @@ class StateGraphWorkflow:
     
     def _initialize_components(self):
         """Initialize workflow components"""
-        self.sub_agents = sub_agent_registry
+        self.sub_agents = get_sub_agent_registry()
         
         # Initialize diagram generator
         self.diagram_generator = DiagramGenerator()

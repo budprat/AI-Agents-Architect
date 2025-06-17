@@ -42,6 +42,11 @@ class MasterArchitectAgentV2(BaseAgent):
                  use_state_graph: bool = True,
                  enable_conversation: bool = True,
                  conversation_mode: str = "conversational"):
+        # Set attributes needed by get_default_instruction() before calling parent init
+        self.enable_conversation = enable_conversation
+        self.use_state_graph = use_state_graph
+        
+        # Now call parent init which will use get_default_instruction()
         super().__init__(
             name="master_architect_v2",
             description="Enhanced Universal First-Principles GPT Builder with conversational interface"
@@ -55,11 +60,9 @@ class MasterArchitectAgentV2(BaseAgent):
         self.module_registry = ModuleRegistry()
         self.validator = SimulationValidator()
         self.requirements_mapper = RequirementsMapper()
-        self.use_state_graph = use_state_graph
         self.state_graph_states: Dict[str, Dict[str, Any]] = {}
         
         # Conversational interface components
-        self.enable_conversation = enable_conversation
         if enable_conversation:
             self.conversation_mode = ConversationMode(conversation_mode)
             self.conversation_orchestrator = ConversationOrchestrator(self.conversation_mode)

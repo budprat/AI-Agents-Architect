@@ -17,6 +17,7 @@ from .state_engine import ConversationalStateEngine
 from .clarification_engine import ClarificationEngine
 from .reasoning_loops import ReasoningLoops
 from .pipeline_orchestrator import PipelineOrchestrator
+from .conversation_bridge import ConversationBridge
 
 __all__ = [
     "ConversationOrchestrator",
@@ -24,5 +25,6 @@ __all__ = [
     "ConversationalStateEngine", 
     "ClarificationEngine",
     "ReasoningLoops",
-    "PipelineOrchestrator"
+    "PipelineOrchestrator",
+    "ConversationBridge"
 ]

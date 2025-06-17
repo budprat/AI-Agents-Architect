@@ -13,8 +13,17 @@ logging.basicConfig(
 )
 
 # Import the enhanced Master Architect
-from agents.master_architect.architect_core_v2 import MasterArchitectAgentV2
-from agents.master_architect.conversation import ConversationMode
+try:
+    from agents.master_architect.architect_core_v2 import MasterArchitectAgentV2
+    from agents.master_architect.conversation import ConversationMode
+except ImportError as e:
+    print(f"Import error: {e}")
+    print("Falling back to direct import...")
+    import sys
+    import os
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from agents.master_architect.architect_core_v2 import MasterArchitectAgentV2
+    from agents.master_architect.conversation import ConversationMode
 
 
 class ConversationalArchitectDemo:
