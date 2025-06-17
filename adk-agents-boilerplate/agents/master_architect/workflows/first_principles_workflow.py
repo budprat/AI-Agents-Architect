@@ -1,4 +1,11 @@
-"""First Principles Enhanced StateGraph Workflow"""
+"""First Principles Enhanced StateGraph Workflow
+
+Enhanced with v2.0 features:
+- Dynamic question generation
+- Identity and cultural requirement capture
+- Confidence scoring
+- Visual progress tracking
+"""
 
 import asyncio
 from typing import Dict, Any, Optional, List, TypedDict
@@ -36,6 +43,12 @@ class FirstPrinciplesState(TypedDict):
     discovery_questions: Dict[str, List[Dict[str, str]]]
     user_responses: Dict[str, str]
     analysis_depth: str  # "quick", "standard", "deep"
+    
+    # V2.0 enhancements
+    confidence_scores: Dict[str, float]
+    cultural_requirements: Optional[Dict[str, Any]]
+    identity_requirements: Optional[Dict[str, Any]]
+    visual_progress: Optional[Dict[str, Any]]
 
 
 class FirstPrinciplesWorkflow:
@@ -201,7 +214,7 @@ Choose your preferred depth:"""
         )
     
     async def use_case_discovery(self, state: FirstPrinciplesState) -> Command:
-        """Discover use case through targeted questions"""
+        """Enhanced discovery with identity and cultural elements"""
         
         depth = state.get("analysis_depth", "standard")
         phase = "problem_understanding"
@@ -209,25 +222,42 @@ Choose your preferred depth:"""
         # Get questions for current phase
         if phase not in state.get("discovery_questions", {}):
             questions = self._get_discovery_questions(phase, depth)
+            
+            # Add identity and cultural discovery questions if depth allows
+            if depth in ["standard", "deep"]:
+                questions.extend(self._get_identity_questions())
+            
             state["discovery_questions"][phase] = questions
             
-            # Present first question
+            # Present first question with progress
+            progress = self._generate_progress_indicator(state)
             question_prompt = f"""📋 **Use Case Discovery - {phase.replace('_', ' ').title()}**
+
+{progress}
 
 {questions[0]['question']}
 
-{questions[0].get('examples', '')}"""
+{questions[0].get('examples', '')}
+
+💡 **Why this matters**: {questions[0].get('rationale', 'This helps me understand your specific needs')}"""
             
             return Command(
                 goto="use_case_discovery",
                 update={
                     "messages": [{"role": "assistant", "content": question_prompt}],
-                    "discovery_questions": state["discovery_questions"]
+                    "discovery_questions": state["discovery_questions"],
+                    "visual_progress": {"current": 1, "total": len(questions)}
                 }
             )
         
-        # Process response and move to next question or phase
-        # This is simplified - in production would handle full Q&A flow
+        # Process response and check for cultural/identity indicators
+        cultural_reqs = await self._detect_cultural_requirements(state)
+        identity_reqs = await self._detect_identity_requirements(state)
+        
+        # Store discoveries
+        state["cultural_requirements"] = cultural_reqs
+        state["identity_requirements"] = identity_reqs
+        
         return Command(goto="problem_understanding")
     
     async def problem_understanding(self, state: FirstPrinciplesState) -> Command:
@@ -1038,3 +1068,85 @@ Ready to generate the final package?"""
         )
         
         return spec
+    
+    # V2.0 Enhancement Methods
+    
+    def _get_identity_questions(self) -> List[Dict[str, str]]:
+        """Get identity and cultural discovery questions"""
+        return [
+            {
+                "question": "Does your agent need a specific personality or cultural identity (like 'AI Jugaad Nomad')?",
+                "rationale": "Rich personalities can make agents more engaging and memorable",
+                "examples": "Examples: Professional mentor, Creative companion, Cultural philosopher"
+            },
+            {
+                "question": "Should your agent have different operational modes or behavioral styles?",
+                "rationale": "Multi-mode agents can adapt to different contexts and user needs",
+                "examples": "Examples: Teaching mode vs execution mode, Formal vs casual style"
+            }
+        ]
+    
+    def _generate_progress_indicator(self, state: FirstPrinciplesState) -> str:
+        """Generate visual progress indicator"""
+        progress = state.get("visual_progress", {})
+        current = progress.get("current", 0)
+        total = progress.get("total", 10)
+        
+        filled = "█" * current
+        empty = "░" * (total - current)
+        percentage = (current / total * 100) if total > 0 else 0
+        
+        return f"Progress: [{filled}{empty}] {percentage:.0f}%"
+    
+    async def _detect_cultural_requirements(self, state: FirstPrinciplesState) -> Dict[str, Any]:
+        """Detect cultural elements in user responses"""
+        cultural_indicators = ["philosophy", "culture", "values", "mindset", "jugaad", "kaizen"]
+        detected = {"has_cultural_elements": False, "elements": []}
+        
+        # Search user responses
+        for response in state.get("user_responses", {}).values():
+            response_lower = response.lower()
+            for indicator in cultural_indicators:
+                if indicator in response_lower:
+                    detected["has_cultural_elements"] = True
+                    detected["elements"].append(indicator)
+        
+        return detected
+    
+    async def _detect_identity_requirements(self, state: FirstPrinciplesState) -> Dict[str, Any]:
+        """Detect identity requirements in user responses"""
+        identity_indicators = ["personality", "character", "identity", "persona", "style"]
+        detected = {"needs_identity": False, "traits": []}
+        
+        # Search user responses
+        for response in state.get("user_responses", {}).values():
+            response_lower = response.lower()
+            for indicator in identity_indicators:
+                if indicator in response_lower:
+                    detected["needs_identity"] = True
+                    # Extract mentioned traits
+                    if "friendly" in response_lower:
+                        detected["traits"].append("friendly")
+                    if "professional" in response_lower:
+                        detected["traits"].append("professional")
+                    if "creative" in response_lower:
+                        detected["traits"].append("creative")
+        
+        return detected
+    
+    def _calculate_confidence(self, state: FirstPrinciplesState, area: str) -> float:
+        """Calculate confidence score for a specific area"""
+        base_confidence = 0.7
+        
+        # Adjust based on information completeness
+        if area == "discovery":
+            responses = len(state.get("user_responses", {}))
+            base_confidence += min(0.3, responses * 0.05)
+        elif area == "cultural":
+            if state.get("cultural_requirements", {}).get("elements"):
+                base_confidence = 0.85
+        elif area == "identity":
+            if state.get("identity_requirements", {}).get("traits"):
+                base_confidence = 0.8
+        
+        return min(1.0, base_confidence)
