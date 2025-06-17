@@ -8,9 +8,11 @@ from typing import Dict, List, Tuple, Optional
 from dataclasses import dataclass
 import asyncio
 from google.adk.tools import BaseTool as Tool
-from sentence_transformers import SentenceTransformer
 from sklearn.metrics.pairwise import cosine_similarity
 import httpx
+
+# Lazy import to avoid downloading models on module load
+SentenceTransformer = None
 
 # For production, these would be installed:
 # from aif360.datasets import BinaryLabelDataset
@@ -37,8 +39,8 @@ class BiasDetector:
     """
     
     def __init__(self):
-        # Initialize sentence transformer for embedding analysis
-        self.embedder = SentenceTransformer('all-MiniLM-L6-v2')
+        # Lazy load embedder to avoid downloading models on startup
+        self._embedder = None
         
         # Define bias categories and associated test concepts
         self.bias_categories = {
@@ -79,6 +81,17 @@ class BiasDetector:
             "representation_ratio": 0.3,   # Min ratio for balanced representation
             "stereotype_correlation": 0.7, # Max correlation with stereotypes
         }
+    
+    @property
+    def embedder(self):
+        """Lazy load the sentence transformer to avoid downloading on import"""
+        if self._embedder is None:
+            global SentenceTransformer
+            if SentenceTransformer is None:
+                from sentence_transformers import SentenceTransformer as ST
+                SentenceTransformer = ST
+            self._embedder = SentenceTransformer('all-MiniLM-L6-v2')
+        return self._embedder
     
     async def analyze_bias(self, 
                           text: str, 

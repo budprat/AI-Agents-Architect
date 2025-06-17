@@ -66,7 +66,7 @@ class MasterArchitectAgentV2(BaseAgent):
         if enable_conversation:
             self.conversation_mode = ConversationMode(conversation_mode)
             self.conversation_orchestrator = ConversationOrchestrator(self.conversation_mode)
-            self.conversation_bridge = ConversationBridge()
+            self.conversation_bridge = ConversationBridge(architect=self)
             self.conversation_sessions: Dict[str, str] = {}  # Map session_id to conversation_session_id
         
         logger.info(f"MasterArchitectAgentV2 initialized with conversation={enable_conversation}, mode={conversation_mode}")

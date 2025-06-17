@@ -38,10 +38,11 @@ class ConversationContext:
 class ConversationBridge:
     """Bridges conversational interface with existing Master Architect v2.0"""
     
-    def __init__(self):
+    def __init__(self, architect=None):
         # Existing v2.0 components
         self.interactive_planner = InteractivePlanner()
-        self.first_principles_workflow = FirstPrinciplesWorkflow()
+        # FirstPrinciplesWorkflow needs architect reference, pass None for now
+        self.first_principles_workflow = FirstPrinciplesWorkflow(architect) if architect else None
         self.domain_analyzer = DomainAnalyzerV2Agent()
         self.module_registry = ModuleRegistry()
         self.agent_builder = AgentBuilder()
