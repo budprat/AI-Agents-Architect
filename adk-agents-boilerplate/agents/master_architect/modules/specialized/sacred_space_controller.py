@@ -6,6 +6,7 @@ import json
 import asyncio
 import hashlib
 import time
+import uuid
 from collections import defaultdict
 from contextlib import asynccontextmanager
 from agents.master_architect.modules.base_module import BaseModule

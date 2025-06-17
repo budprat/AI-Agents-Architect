@@ -102,15 +102,8 @@ class StateGraphWorkflow:
             def __setattr__(self, name, value):
                 pass
         
-        if self.langfuse:
-            try:
-                return self.langfuse.trace(
-                    name=f"master_architect_{phase_name}",
-                    metadata=metadata or {}
-                )
-            except Exception as e:
-                # Log error but don't fail the workflow
-                print(f"Langfuse tracing error: {e}")
+        # Temporarily disable Langfuse due to API compatibility issues
+        # TODO: Update to use Langfuse v3 API properly
         return NoOpTrace()
     
     def _initialize_components(self):
@@ -198,7 +191,8 @@ class StateGraphWorkflow:
         # Deployment leads to END
         workflow.add_edge("deployment", END)
         
-        return workflow.compile()
+        # Increase recursion limit to handle complex workflows
+        return workflow.compile(config={"recursion_limit": 50})
     
     def _route_from_review(self, state: ArchitectBuildState) -> str:
         """Determine next phase based on approvals and completion status"""
@@ -231,8 +225,8 @@ class StateGraphWorkflow:
         span = trace.get_current_span()
         span.set_attribute("phase", "initiation")
         
-        with self._trace_phase("project_initiation", {"session_id": state.get("session_id")}) as trace:
-            trace.input = {"current_state": state.get("current_phase")}
+        with self._trace_phase("project_initiation", {"session_id": state.get("session_id")}) as lf_trace:
+            lf_trace.input = {"current_state": state.get("current_phase")}
             
             # Create initiation prompt
             initiation_prompt = """
@@ -294,7 +288,7 @@ These requirements are now **locked** as part of our sacred continuity system - 
 Ready to proceed to Domain Knowledge Setup? (yes/no)
 """
                 
-                trace.output = {"requirements": requirements}
+                lf_trace.output = {"requirements": requirements}
                 
                 return Command(
                     goto="continuity_check",
@@ -321,7 +315,7 @@ Ready to proceed to Domain Knowledge Setup? (yes/no)
         span = trace.get_current_span()
         span.set_attribute("phase", "domain_setup")
         
-        with self._trace_phase("domain_knowledge_setup", {"session_id": state.get("session_id")}) as trace:
+        with self._trace_phase("domain_knowledge_setup", {"session_id": state.get("session_id")}) as lf_trace:
             requirements = state.get("requirements", {})
             domain = requirements.get("domain", "general")
             
@@ -552,7 +546,7 @@ We need to resolve the following issues before proceeding:
         span = trace.get_current_span()
         span.set_attribute("phase", "pipeline_design")
         
-        with self._trace_phase("pipeline_design", {"session_id": state.get("session_id")}) as trace:
+        with self._trace_phase("pipeline_design", {"session_id": state.get("session_id")}) as lf_trace:
             if not state.get("phase_status", {}).get("pipeline_design_started"):
                 pipeline_prompt = f"""
 🔄 **Pipeline & Logic Design**
@@ -645,7 +639,7 @@ Ready for Ethical & Safety configuration? (yes/no)
         span = trace.get_current_span()
         span.set_attribute("phase", "ethics_safety")
         
-        with self._trace_phase("ethics_safety", {"session_id": state.get("session_id")}) as trace:
+        with self._trace_phase("ethics_safety", {"session_id": state.get("session_id")}) as lf_trace:
             if not state.get("phase_status", {}).get("ethics_safety_started"):
                 ethics_prompt = f"""
 🛡️ **Ethical & Safety Framework**
@@ -764,7 +758,7 @@ These ethical guidelines are now immutable. Ready for Module Selection? (yes/no)
         span = trace.get_current_span()
         span.set_attribute("phase", "module_selection")
         
-        with self._trace_phase("module_selection", {"session_id": state.get("session_id")}) as trace:
+        with self._trace_phase("module_selection", {"session_id": state.get("session_id")}) as lf_trace:
             if not state.get("phase_status", {}).get("module_selection_started"):
                 # Get available modules from registry
                 available_modules = self.architect.module_registry.get_all_modules()
@@ -903,7 +897,7 @@ These modules are now locked in. Ready for Output Format Design? (yes/no)
         span = trace.get_current_span()
         span.set_attribute("phase", "output_design")
         
-        with self._trace_phase("output_design", {"session_id": state.get("session_id")}) as trace:
+        with self._trace_phase("output_design", {"session_id": state.get("session_id")}) as lf_trace:
             if not state.get("phase_status", {}).get("output_design_started"):
                 output_prompt = f"""
 📤 **Output Format Design**
@@ -996,7 +990,7 @@ Output format is now locked. Ready for Simulation Testing? (yes/no)
         span = trace.get_current_span()
         span.set_attribute("phase", "simulation")
         
-        with self._trace_phase("simulation", {"session_id": state.get("session_id")}) as trace:
+        with self._trace_phase("simulation", {"session_id": state.get("session_id")}) as lf_trace:
             if not state.get("phase_status", {}).get("simulation_started"):
                 simulation_prompt = """
 🧪 **Simulation & Validation**
@@ -1087,7 +1081,7 @@ Ready to generate deployment package? (yes/no)
         span = trace.get_current_span()
         span.set_attribute("phase", "deployment")
         
-        with self._trace_phase("deployment", {"session_id": state.get("session_id")}) as trace:
+        with self._trace_phase("deployment", {"session_id": state.get("session_id")}) as lf_trace:
             # Create complete agent specification
             agent_spec = AgentDesignSpec(
                 name=f"{state.get('domain', 'custom')}_agent",

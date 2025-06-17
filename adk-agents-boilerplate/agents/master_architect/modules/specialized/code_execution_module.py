@@ -2,6 +2,7 @@
 
 import logging
 from typing import Dict, Any, List, Optional
+import uuid
 from agents.master_architect.modules.base_module import BaseModule
 
 logger = logging.getLogger(__name__)
