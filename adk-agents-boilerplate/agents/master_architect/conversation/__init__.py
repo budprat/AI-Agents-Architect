@@ -12,7 +12,7 @@ Key Components:
 - PipelineOrchestrator: Structured multi-step pipeline control
 """
 
-from .conversation_orchestrator import ConversationOrchestrator
+from .conversation_orchestrator import ConversationOrchestrator, ConversationMode
 from .state_engine import ConversationalStateEngine
 from .clarification_engine import ClarificationEngine
 from .reasoning_loops import ReasoningLoops
@@ -20,6 +20,7 @@ from .pipeline_orchestrator import PipelineOrchestrator
 
 __all__ = [
     "ConversationOrchestrator",
+    "ConversationMode",
     "ConversationalStateEngine", 
     "ClarificationEngine",
     "ReasoningLoops",

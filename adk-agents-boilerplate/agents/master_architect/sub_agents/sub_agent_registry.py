@@ -175,5 +175,15 @@ class SubAgentRegistry:
         return PlaceholderAgent(name, description)
 
 
-# Global registry instance
-sub_agent_registry = SubAgentRegistry()
+# Global registry instance - created on first access
+_sub_agent_registry = None
+
+def get_sub_agent_registry():
+    """Get or create the global sub-agent registry."""
+    global _sub_agent_registry
+    if _sub_agent_registry is None:
+        _sub_agent_registry = SubAgentRegistry()
+    return _sub_agent_registry
+
+# For backward compatibility
+sub_agent_registry = get_sub_agent_registry()

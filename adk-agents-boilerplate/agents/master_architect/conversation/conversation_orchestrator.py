@@ -10,6 +10,7 @@ from enum import Enum
 import asyncio
 import uuid
 from datetime import datetime
+from dataclasses import dataclass, field
 
 from .state_engine import ConversationalStateEngine, ConversationPhase
 from .clarification_engine import ClarificationEngine, UserExpertiseLevel
@@ -18,7 +19,7 @@ from .pipeline_orchestrator import PipelineOrchestrator
 
 # Import existing v2.0 components
 from agents.master_architect.models import AgentDesignSpec
-from agents.master_architect.sub_agents.domain_analyzer_v2 import DomainAnalyzerV2
+from agents.master_architect.sub_agents.domain_analyzer_v2 import DomainAnalyzerV2Agent
 from agents.master_architect.builders.agent_builder import AgentBuilder
 from agents.master_architect.preview.chat_preview_v2 import ChatPreviewV2
 
@@ -68,7 +69,7 @@ class ConversationOrchestrator:
         )
         
         # Integration with existing v2.0
-        self.domain_analyzer = DomainAnalyzerV2()
+        self.domain_analyzer = DomainAnalyzerV2Agent()
         self.agent_builder = AgentBuilder()
         self.chat_preview = ChatPreviewV2()
         

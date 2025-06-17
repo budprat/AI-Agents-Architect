@@ -19,11 +19,25 @@ from agents.master_architect.models import (
 from common.models import AgentResponse
 from agents.master_architect.sub_agents.sub_agent_registry import sub_agent_registry
 from agents.master_architect.visualization.diagram_generator import DiagramGenerator
+from config.settings import settings
 
 
 # Initialize tracing
 tracer = trace.get_tracer("master-architect-workflow")
-langfuse_client = Langfuse()
+
+# Initialize Langfuse with configuration
+try:
+    if settings.langfuse.enabled and settings.langfuse.public_key:
+        langfuse_client = Langfuse(
+            public_key=settings.langfuse.public_key,
+            secret_key=settings.langfuse.secret_key,
+            host=settings.langfuse.host
+        )
+    else:
+        langfuse_client = None
+except Exception as e:
+    print(f"Warning: Failed to initialize Langfuse: {e}")
+    langfuse_client = None
 
 
 class ArchitectBuildState(MessagesState):
@@ -72,6 +86,34 @@ class StateGraphWorkflow:
         
         # Initialize sub-agent registry
         sub_agent_registry.initialize()
+        
+        # Initialize components
+        self._initialize_components()
+    
+    def _trace_phase(self, phase_name: str, metadata: Dict[str, Any] = None):
+        """Helper method to trace workflow phases with Langfuse"""
+        class NoOpTrace:
+            """No-op trace context manager when Langfuse is not available"""
+            def __enter__(self):
+                return self
+            def __exit__(self, exc_type, exc_val, exc_tb):
+                pass
+            def __setattr__(self, name, value):
+                pass
+        
+        if self.langfuse:
+            try:
+                return self.langfuse.trace(
+                    name=f"master_architect_{phase_name}",
+                    metadata=metadata or {}
+                )
+            except Exception as e:
+                # Log error but don't fail the workflow
+                print(f"Langfuse tracing error: {e}")
+        return NoOpTrace()
+    
+    def _initialize_components(self):
+        """Initialize workflow components"""
         self.sub_agents = sub_agent_registry
         
         # Initialize diagram generator
@@ -188,7 +230,7 @@ class StateGraphWorkflow:
         span = trace.get_current_span()
         span.set_attribute("phase", "initiation")
         
-        with self.langfuse.trace(name="project_initiation", session_id=state.get("session_id")) as trace:
+        with self._trace_phase("project_initiation", {"session_id": state.get("session_id")}) as trace:
             trace.input = {"current_state": state.get("current_phase")}
             
             # Create initiation prompt
@@ -278,7 +320,7 @@ Ready to proceed to Domain Knowledge Setup? (yes/no)
         span = trace.get_current_span()
         span.set_attribute("phase", "domain_setup")
         
-        with self.langfuse.trace(name="domain_knowledge_setup", session_id=state.get("session_id")) as trace:
+        with self._trace_phase("domain_knowledge_setup", {"session_id": state.get("session_id")}) as trace:
             requirements = state.get("requirements", {})
             domain = requirements.get("domain", "general")
             
@@ -509,7 +551,7 @@ We need to resolve the following issues before proceeding:
         span = trace.get_current_span()
         span.set_attribute("phase", "pipeline_design")
         
-        with self.langfuse.trace(name="pipeline_design", session_id=state.get("session_id")) as trace:
+        with self._trace_phase("pipeline_design", {"session_id": state.get("session_id")}) as trace:
             if not state.get("phase_status", {}).get("pipeline_design_started"):
                 pipeline_prompt = f"""
 🔄 **Pipeline & Logic Design**
@@ -602,7 +644,7 @@ Ready for Ethical & Safety configuration? (yes/no)
         span = trace.get_current_span()
         span.set_attribute("phase", "ethics_safety")
         
-        with self.langfuse.trace(name="ethics_safety", session_id=state.get("session_id")) as trace:
+        with self._trace_phase("ethics_safety", {"session_id": state.get("session_id")}) as trace:
             if not state.get("phase_status", {}).get("ethics_safety_started"):
                 ethics_prompt = f"""
 🛡️ **Ethical & Safety Framework**
@@ -721,7 +763,7 @@ These ethical guidelines are now immutable. Ready for Module Selection? (yes/no)
         span = trace.get_current_span()
         span.set_attribute("phase", "module_selection")
         
-        with self.langfuse.trace(name="module_selection", session_id=state.get("session_id")) as trace:
+        with self._trace_phase("module_selection", {"session_id": state.get("session_id")}) as trace:
             if not state.get("phase_status", {}).get("module_selection_started"):
                 # Get available modules from registry
                 available_modules = self.architect.module_registry.get_all_modules()
@@ -860,7 +902,7 @@ These modules are now locked in. Ready for Output Format Design? (yes/no)
         span = trace.get_current_span()
         span.set_attribute("phase", "output_design")
         
-        with self.langfuse.trace(name="output_design", session_id=state.get("session_id")) as trace:
+        with self._trace_phase("output_design", {"session_id": state.get("session_id")}) as trace:
             if not state.get("phase_status", {}).get("output_design_started"):
                 output_prompt = f"""
 📤 **Output Format Design**
@@ -953,7 +995,7 @@ Output format is now locked. Ready for Simulation Testing? (yes/no)
         span = trace.get_current_span()
         span.set_attribute("phase", "simulation")
         
-        with self.langfuse.trace(name="simulation", session_id=state.get("session_id")) as trace:
+        with self._trace_phase("simulation", {"session_id": state.get("session_id")}) as trace:
             if not state.get("phase_status", {}).get("simulation_started"):
                 simulation_prompt = """
 🧪 **Simulation & Validation**
@@ -1044,7 +1086,7 @@ Ready to generate deployment package? (yes/no)
         span = trace.get_current_span()
         span.set_attribute("phase", "deployment")
         
-        with self.langfuse.trace(name="deployment", session_id=state.get("session_id")) as trace:
+        with self._trace_phase("deployment", {"session_id": state.get("session_id")}) as trace:
             # Create complete agent specification
             agent_spec = AgentDesignSpec(
                 name=f"{state.get('domain', 'custom')}_agent",

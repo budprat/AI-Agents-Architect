@@ -1,7 +1,8 @@
 import os
 from pathlib import Path
 from typing import Optional, Dict, Any
-from pydantic import BaseSettings, Field
+from pydantic import Field
+from pydantic_settings import BaseSettings
 from dotenv import load_dotenv
 
 # Load environment variables
@@ -103,6 +104,17 @@ class DeploymentSettings(BaseSettings):
         env_file = ".env"
 
 
+class LangfuseSettings(BaseSettings):
+    """Langfuse observability settings."""
+    public_key: Optional[str] = Field("pk-lf-d0ef9fb1-346e-44f3-af48-c99a1cbab9d2", env="LANGFUSE_PUBLIC_KEY")
+    secret_key: Optional[str] = Field("sk-lf-908f48da-2a72-4602-bf6a-1d00b0704752", env="LANGFUSE_SECRET_KEY")
+    host: Optional[str] = Field(None, env="LANGFUSE_HOST")  # For self-hosted instances
+    enabled: bool = Field(True, env="LANGFUSE_ENABLED")
+    
+    class Config:
+        env_file = ".env"
+
+
 class Settings:
     """Main settings class aggregating all configurations."""
     
@@ -116,6 +128,7 @@ class Settings:
         self.tools = ToolSettings()
         self.evaluation = EvaluationSettings()
         self.deployment = DeploymentSettings()
+        self.langfuse = LangfuseSettings()
         
         # Create necessary directories
         self._create_directories()
@@ -175,7 +188,8 @@ class Settings:
             "a2a": self.a2a.dict(),
             "tools": self.tools.dict(),
             "evaluation": self.evaluation.dict(),
-            "deployment": self.deployment.dict()
+            "deployment": self.deployment.dict(),
+            "langfuse": self.langfuse.dict()
         }
 
 
