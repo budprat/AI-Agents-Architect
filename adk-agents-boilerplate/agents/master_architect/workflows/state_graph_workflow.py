@@ -191,8 +191,8 @@ class StateGraphWorkflow:
         # Deployment leads to END
         workflow.add_edge("deployment", END)
         
-        # Increase recursion limit to handle complex workflows
-        return workflow.compile(config={"recursion_limit": 50})
+        # Compile the workflow
+        return workflow.compile()
     
     def _route_from_review(self, state: ArchitectBuildState) -> str:
         """Determine next phase based on approvals and completion status"""
@@ -255,9 +255,19 @@ Please provide your answers, and I'll help refine them into a professional speci
 """
             
             # Check if this is a continuation or new session
-            if not state.get("requirements"):
-                response_content = initiation_prompt
-            else:
+            messages = state.get("messages", [])
+            
+            # If this is the first time showing the prompt, just display it
+            if not state.get("requirements") and len(messages) <= 1:
+                return Command(
+                    goto=END,  # End here to wait for user response
+                    update={
+                        "messages": state.get("messages", []) + [{"role": "assistant", "content": initiation_prompt}],
+                        "current_phase": "initiation",
+                        "awaiting_response": True
+                    }
+                )
+            elif not state.get("requirements"):
                 # Parse user response and extract requirements
                 user_message = state.get("messages", [])[-1].content if state.get("messages") else ""
                 requirements = await self._extract_initiation_requirements(user_message)
@@ -304,7 +314,7 @@ Ready to proceed to Domain Knowledge Setup? (yes/no)
             return Command(
                 goto="initiation",
                 update={
-                    "messages": [{"role": "assistant", "content": response_content}],
+                    "messages": state.get("messages", []) + [{"role": "assistant", "content": initiation_prompt}],
                     "current_phase": "initiation"
                 }
             )
@@ -486,13 +496,22 @@ This configuration is now locked. Ready for Pipeline Design? (yes/no)
         approved = any(word in last_message.lower() for word in ["yes", "approve", "confirmed", "proceed"])
         
         if approved:
+            # Update approvals and let conditional edge handle routing
+            updated_state = {
+                **state,
+                "user_approvals": {
+                    **state.get("user_approvals", {}),
+                    current_phase: True
+                }
+            }
+            
+            # Use the routing logic to determine next phase
+            next_phase = self._route_from_review(updated_state)
+            
             return Command(
-                goto="review_checkpoint",  # Will route to next phase
+                goto=next_phase,
                 update={
-                    "user_approvals": {
-                        **state.get("user_approvals", {}),
-                        current_phase: True
-                    }
+                    "user_approvals": updated_state["user_approvals"]
                 }
             )
         else:
@@ -1564,7 +1583,10 @@ Analysis completed successfully with high confidence results.
             {"role": "user", "content": user_input}
         ]
         
-        # Run the workflow
-        result = await self.workflow.ainvoke(build_state)
+        # Run the workflow with increased recursion limit
+        result = await self.workflow.ainvoke(
+            build_state,
+            config={"recursion_limit": 100}
+        )
         
         return result
