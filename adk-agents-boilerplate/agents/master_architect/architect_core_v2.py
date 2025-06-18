@@ -26,7 +26,7 @@ from agents.master_architect.conversation import (
     ConversationBridge
 )
 
-from common.models import AgentResponse
+from common.models import AgentResponse, AgentStatus
 import json
 
 logger = logging.getLogger(__name__)
@@ -145,7 +145,7 @@ Always maintain sacred continuity - never lose context or progress during the co
             logger.error(f"Error in Master Architect v2: {str(e)}")
             return AgentResponse(
                 message=f"I encountered an error: {str(e)}. Let's continue with the design process.",
-                success=False
+                status=AgentStatus.ERROR
             )
     
     def _should_use_conversation(self, request: str, session_id: str) -> bool:
@@ -185,7 +185,7 @@ Always maintain sacred continuity - never lose context or progress during the co
                 
                 return AgentResponse(
                     message=start_result.message,
-                    status="conversation_started",
+                    status=AgentStatus.SUCCESS,
                     data=start_result.data
                 )
             
@@ -197,16 +197,18 @@ Always maintain sacred continuity - never lose context or progress during the co
                 status = await self.conversation_orchestrator.get_conversation_status(conv_session_id)
                 return AgentResponse(
                     message=self._format_conversation_status(status),
-                    status="status",
-                    data=status
+                    status=AgentStatus.SUCCESS,
+                    data=status,
+                    metadata={"conversation_type": "status"}
                 )
             
             elif request.lower() in ["/preview", "/test"]:
                 preview_result = await self.conversation_orchestrator.preview_agent(conv_session_id)
                 return AgentResponse(
                     message=preview_result.message,
-                    status="preview",
-                    data=preview_result.data
+                    status=AgentStatus.SUCCESS,
+                    data=preview_result.data,
+                    metadata={"conversation_type": "preview"}
                 )
             
             elif request.lower() in ["/export", "/build", "/generate"]:
@@ -214,13 +216,15 @@ Always maintain sacred continuity - never lose context or progress during the co
                 if "error" in export_result:
                     return AgentResponse(
                         message=f"Cannot export yet: {export_result['error']}",
-                        status="export_error",
-                        data=export_result
+                        status=AgentStatus.ERROR,
+                        data=export_result,
+                        metadata={"conversation_type": "export_error"}
                     )
                 return AgentResponse(
                     message=f"Successfully exported {export_result['agent_name']}!",
-                    status="exported",
-                    data=export_result
+                    status=AgentStatus.SUCCESS,
+                    data=export_result,
+                    metadata={"conversation_type": "exported"}
                 )
             
             # Process normal conversation
@@ -228,19 +232,36 @@ Always maintain sacred continuity - never lose context or progress during the co
                 conv_session_id, request
             )
             
+            # Map conversation response type to valid AgentStatus
+            status_mapping = {
+                "greeting": AgentStatus.SUCCESS,
+                "clarification": AgentStatus.SUCCESS,  # Clarifications are successful responses
+                "confirmation": AgentStatus.SUCCESS,
+                "progress": AgentStatus.PROCESSING,
+                "guidance": AgentStatus.SUCCESS,
+                "preview": AgentStatus.SUCCESS,
+                "completion": AgentStatus.SUCCESS,
+                "error": AgentStatus.ERROR
+            }
+            
+            agent_status = status_mapping.get(result.type.value, AgentStatus.SUCCESS)
+            
             # Convert to AgentResponse
             return AgentResponse(
                 message=result.message,
-                status=result.type.value,
+                status=agent_status,
                 data=result.data,
-                metadata=result.metadata
+                metadata={
+                    **result.metadata,
+                    "conversation_type": result.type.value  # Preserve original type in metadata
+                }
             )
             
         except Exception as e:
             logger.error(f"Conversational processing error: {str(e)}")
             return AgentResponse(
                 message="I encountered an issue with the conversation. Let's continue.",
-                status="error",
+                status=AgentStatus.ERROR,
                 data={"error": str(e)}
             )
     
@@ -331,7 +352,7 @@ Always maintain sacred continuity - never lose context or progress during the co
             
             return AgentResponse(
                 message=response_message,
-                status="success",
+                status=AgentStatus.SUCCESS,
                 data={
                     "current_phase": result.get("current_phase", "initiation"),
                     "completed_phases": [
@@ -348,7 +369,7 @@ Always maintain sacred continuity - never lose context or progress during the co
             logger.error(f"StateGraph workflow error: {str(e)}")
             return AgentResponse(
                 message=f"Error in state graph workflow: {str(e)}",
-                success=False
+                status=AgentStatus.ERROR
             )
     
     def _format_conversation_status(self, status: Dict[str, Any]) -> str:
@@ -387,7 +408,8 @@ Always maintain sacred continuity - never lose context or progress during the co
         
         return AgentResponse(
             message="I've reset the agent design process. Let's start fresh! What kind of agent would you like to create?",
-            status="reset"
+            status=AgentStatus.SUCCESS,
+            metadata={"action": "reset"}
         )
     
     async def _get_progress(self, state: WorkflowState) -> AgentResponse:
@@ -411,8 +433,9 @@ Always maintain sacred continuity - never lose context or progress during the co
         
         return AgentResponse(
             message=message,
-            status="progress",
-            data=progress_info
+            status=AgentStatus.SUCCESS,
+            data=progress_info,
+            metadata={"action": "progress"}
         )
     
     async def _run_simulation(self, state: WorkflowState) -> AgentResponse:
@@ -420,7 +443,8 @@ Always maintain sacred continuity - never lose context or progress during the co
         if not state.design_spec.name:
             return AgentResponse(
                 message="Please complete the agent design before running simulation.",
-                status="simulation_error"
+                status=AgentStatus.ERROR,
+                metadata={"error_type": "simulation_error"}
             )
         
         # Run validation
@@ -441,8 +465,9 @@ Always maintain sacred continuity - never lose context or progress during the co
         
         return AgentResponse(
             message=message,
-            status="simulation_complete",
-            data={"validation": validation_result}
+            status=AgentStatus.SUCCESS,
+            data={"validation": validation_result},
+            metadata={"action": "simulation_complete"}
         )
     
     async def _generate_agent(self, state: WorkflowState) -> AgentResponse:
@@ -450,7 +475,8 @@ Always maintain sacred continuity - never lose context or progress during the co
         if not state.design_spec.name:
             return AgentResponse(
                 message="Please complete the agent design before generating.",
-                status="generation_error"
+                status=AgentStatus.ERROR,
+                metadata={"error_type": "generation_error"}
             )
         
         try:
@@ -464,14 +490,16 @@ Always maintain sacred continuity - never lose context or progress during the co
             
             return AgentResponse(
                 message=message,
-                status="agent_generated",
-                data=result
+                status=AgentStatus.SUCCESS,
+                data=result,
+                metadata={"action": "agent_generated"}
             )
             
         except Exception as e:
             return AgentResponse(
                 message=f"Error generating agent: {str(e)}",
-                status="generation_error"
+                status=AgentStatus.ERROR,
+                metadata={"error_type": "generation_error"}
             )
     
     async def _quick_create_agent(self, session_id: str, request: str) -> AgentResponse:
@@ -487,6 +515,7 @@ Always maintain sacred continuity - never lose context or progress during the co
         
         return AgentResponse(
             message=f"✅ Quick-created agent: {mapped_spec.name}",
-            status="quick_created",
-            data=result
+            status=AgentStatus.SUCCESS,
+            data=result,
+            metadata={"action": "quick_created"}
         )

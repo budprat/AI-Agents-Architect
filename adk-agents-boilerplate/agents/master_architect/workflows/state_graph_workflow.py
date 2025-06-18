@@ -138,14 +138,20 @@ class StateGraphWorkflow:
         workflow.set_entry_point("initiation")
         
         # Add conditional edges based on user approval and continuity
+        def route_from_initiation(x):
+            if x.get("phase_status", {}).get("initiation") == "complete":
+                return "review_checkpoint"
+            elif x.get("awaiting_response"):
+                return END
+            else:
+                # Prevent infinite loops - if we're here without awaiting_response or completion, go to END
+                return END
+        
         workflow.add_conditional_edges(
             "initiation",
-            lambda x: "review_checkpoint" if x.get("phase_status", {}).get("initiation") == "complete" else (
-                END if x.get("awaiting_response") else "initiation"
-            ),
+            route_from_initiation,
             {
                 "review_checkpoint": "review_checkpoint",
-                "initiation": "initiation",
                 END: END
             }
         )
@@ -229,7 +235,7 @@ class StateGraphWorkflow:
         span.set_attribute("phase", "initiation")
         
         # Debug logging
-        logger.info(f"INITIATION: messages={len(state.get('messages', []))}, requirements={bool(state.get('requirements'))}, awaiting={state.get('awaiting_response')}")
+        # logger.info(f"INITIATION: messages={len(state.get('messages', []))}, requirements={bool(state.get('requirements'))}, awaiting={state.get('awaiting_response')}")
         
         with self._trace_phase("project_initiation", {"session_id": state.get("session_id")}) as lf_trace:
             lf_trace.input = {"current_state": state.get("current_phase")}
@@ -271,6 +277,10 @@ Please provide your answers, and I'll help refine them into a professional speci
                 for msg in messages
             )
             
+            # Also check phase_status for a more reliable indicator
+            if not has_shown_prompt:
+                has_shown_prompt = state.get("phase_status", {}).get("initiation_prompt_shown", False)
+            
             if not state.get("requirements") and not has_shown_prompt:
                 # First time - show the prompt
                 return Command(
@@ -284,11 +294,47 @@ Please provide your answers, and I'll help refine them into a professional speci
                 )
             elif not state.get("requirements") and has_shown_prompt:
                 # Parse user response and extract requirements
-                last_msg = state.get("messages", [])[-1] if state.get("messages") else None
-                if last_msg:
-                    user_message = last_msg.content if hasattr(last_msg, 'content') else last_msg.get("content", "")
-                else:
-                    user_message = ""
+                # Look for the last user message after the prompt was shown
+                user_message = ""
+                for msg in reversed(state.get("messages", [])):
+                    if hasattr(msg, 'role'):
+                        role = msg.role
+                    elif isinstance(msg, dict):
+                        role = msg.get("role")
+                    else:
+                        continue
+                    
+                    if role == "user":
+                        if hasattr(msg, 'content'):
+                            user_message = msg.content
+                        elif isinstance(msg, dict):
+                            user_message = msg.get("content", "")
+                        else:
+                            user_message = str(msg)
+                        break
+                
+                # Check if we have valid input to process
+                if not user_message.strip():
+                    # Empty input - ask for clarification
+                    clarification_prompt = """
+I notice you haven't provided any information yet. To help you create your AI agent, I need some basic details.
+
+Please tell me:
+- What domain or field is your agent for?
+- What problem should it solve?
+
+For example: "I need a customer service agent for e-commerce" or "I want to build a medical assistant for patient triage"
+"""
+                    return Command(
+                        goto=END,
+                        update={
+                            "messages": state.get("messages", []) + [{"role": "assistant", "content": clarification_prompt}],
+                            "current_phase": "initiation",
+                            "awaiting_response": True,
+                            "phase_status": {**state.get("phase_status", {}), "initiation_prompt_shown": True}
+                        }
+                    )
+                
                 requirements = await self._extract_initiation_requirements(user_message)
                 
                 # Create immutable design decision
@@ -330,11 +376,14 @@ Ready to proceed to Domain Knowledge Setup? (yes/no)
                     }
                 )
             
+            # This should not happen in normal flow, but provide a safe fallback
             return Command(
-                goto="initiation",
+                goto=END,
                 update={
                     "messages": state.get("messages", []) + [{"role": "assistant", "content": initiation_prompt}],
-                    "current_phase": "initiation"
+                    "current_phase": "initiation",
+                    "awaiting_response": True,
+                    "phase_status": {**state.get("phase_status", {}), "initiation_prompt_shown": True}
                 }
             )
     
