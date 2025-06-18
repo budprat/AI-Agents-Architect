@@ -234,9 +234,6 @@ class StateGraphWorkflow:
         span = trace.get_current_span()
         span.set_attribute("phase", "initiation")
         
-        # Debug logging
-        # logger.info(f"INITIATION: messages={len(state.get('messages', []))}, requirements={bool(state.get('requirements'))}, awaiting={state.get('awaiting_response')}")
-        
         with self._trace_phase("project_initiation", {"session_id": state.get("session_id")}) as lf_trace:
             lf_trace.input = {"current_state": state.get("current_phase")}
             
@@ -281,6 +278,9 @@ Please provide your answers, and I'll help refine them into a professional speci
             if not has_shown_prompt:
                 has_shown_prompt = state.get("phase_status", {}).get("initiation_prompt_shown", False)
             
+            # Check if we have already extracted requirements that need confirmation
+            has_extracted_requirements = state.get("phase_status", {}).get("initiation_requirements_extracted", False)
+            
             if not state.get("requirements") and not has_shown_prompt:
                 # First time - show the prompt
                 return Command(
@@ -292,26 +292,9 @@ Please provide your answers, and I'll help refine them into a professional speci
                         "phase_status": {**state.get("phase_status", {}), "initiation_prompt_shown": True}
                     }
                 )
-            elif not state.get("requirements") and has_shown_prompt:
+            elif not state.get("requirements") and has_shown_prompt and not has_extracted_requirements:
                 # Parse user response and extract requirements
-                # Look for the last user message after the prompt was shown
-                user_message = ""
-                for msg in reversed(state.get("messages", [])):
-                    if hasattr(msg, 'role'):
-                        role = msg.role
-                    elif isinstance(msg, dict):
-                        role = msg.get("role")
-                    else:
-                        continue
-                    
-                    if role == "user":
-                        if hasattr(msg, 'content'):
-                            user_message = msg.content
-                        elif isinstance(msg, dict):
-                            user_message = msg.get("content", "")
-                        else:
-                            user_message = str(msg)
-                        break
+                user_message = self._get_last_user_message(state)
                 
                 # Check if we have valid input to process
                 if not user_message.strip():
@@ -335,46 +318,84 @@ For example: "I need a customer service agent for e-commerce" or "I want to buil
                         }
                     )
                 
+                # Extract requirements from user input
                 requirements = await self._extract_initiation_requirements(user_message)
                 
-                # Create immutable design decision
-                design_decision = {
-                    "phase": "initiation",
-                    "timestamp": datetime.utcnow().isoformat(),
-                    "decisions": requirements,
-                    "locked": True,
-                    "rationale": "Core requirements form the foundation of the agent design"
-                }
+                # Check if extraction was successful
+                if self._is_placeholder_extraction(requirements):
+                    # Extraction failed - ask for specific clarification
+                    specific_prompt = self._generate_specific_clarification(user_message)
+                    return Command(
+                        goto=END,
+                        update={
+                            "messages": state.get("messages", []) + [{"role": "assistant", "content": specific_prompt}],
+                            "current_phase": "initiation",
+                            "awaiting_response": True,
+                            "phase_status": {**state.get("phase_status", {}), "initiation_prompt_shown": True}
+                        }
+                    )
                 
                 # Generate confirmation message
-                response_content = f"""
-✅ **Project Requirements Captured**
-
-Based on your input, here's what I understand:
-
-**Domain**: {requirements.get('domain', 'Not specified')}
-**Purpose**: {requirements.get('purpose', 'Not specified')}
-**Target Users**: {requirements.get('target_users', 'Not specified')}
-**Scale**: {requirements.get('scale', 'Not specified')}
-**Compliance**: {requirements.get('compliance', 'None specified')}
-
-These requirements are now **locked** as part of our sacred continuity system - they won't change throughout the design process.
-
-Ready to proceed to Domain Knowledge Setup? (yes/no)
-"""
+                response_content = self._format_requirements_confirmation(requirements)
                 
                 lf_trace.output = {"requirements": requirements}
                 
+                # Store requirements but don't mark phase complete yet
                 return Command(
-                    goto="continuity_check",
+                    goto=END,
                     update={
                         "requirements": requirements,
-                        "design_decisions": state.get("design_decisions", []) + [design_decision],
-                        "phase_status": {**state.get("phase_status", {}), "initiation": "complete"},
+                        "messages": state.get("messages", []) + [{"role": "assistant", "content": response_content}],
                         "current_phase": "initiation",
-                        "messages": [{"role": "assistant", "content": response_content}]
+                        "awaiting_response": True,
+                        "phase_status": {
+                            **state.get("phase_status", {}), 
+                            "initiation_requirements_extracted": True
+                            # Don't set "initiation": "complete" yet
+                        }
                     }
                 )
+            elif state.get("requirements") and has_extracted_requirements and state.get("phase_status", {}).get("initiation") != "complete":
+                # We have extracted requirements, check for user confirmation or corrections
+                user_message = self._get_last_user_message(state)
+                
+                if self._is_approval(user_message):
+                    # User approved - create immutable design decision
+                    design_decision = {
+                        "phase": "initiation",
+                        "timestamp": datetime.utcnow().isoformat(),
+                        "decisions": state.get("requirements"),
+                        "locked": True,
+                        "rationale": "Core requirements form the foundation of the agent design"
+                    }
+                    
+                    # NOW mark phase as complete
+                    return Command(
+                        goto="continuity_check",
+                        update={
+                            "design_decisions": state.get("design_decisions", []) + [design_decision],
+                            "phase_status": {**state.get("phase_status", {}), "initiation": "complete"},
+                            "current_phase": "initiation"
+                        }
+                    )
+                else:
+                    # User might be providing corrections or additional info
+                    updated_requirements = await self._update_requirements_from_input(
+                        state.get("requirements"), user_message
+                    )
+                    
+                    # Generate updated confirmation
+                    response_content = self._format_requirements_confirmation(updated_requirements)
+                    
+                    return Command(
+                        goto=END,
+                        update={
+                            "requirements": updated_requirements,
+                            "messages": state.get("messages", []) + [{"role": "assistant", "content": response_content}],
+                            "current_phase": "initiation",
+                            "awaiting_response": True
+                        }
+                    )
             
             # This should not happen in normal flow, but provide a safe fallback
             return Command(
@@ -386,6 +407,158 @@ Ready to proceed to Domain Knowledge Setup? (yes/no)
                     "phase_status": {**state.get("phase_status", {}), "initiation_prompt_shown": True}
                 }
             )
+    
+    # Helper methods for the fixed initiation phase
+    def _get_last_user_message(self, state: ArchitectBuildState) -> str:
+        """Extract the last user message from state"""
+        for msg in reversed(state.get("messages", [])):
+            if hasattr(msg, 'role'):
+                role = msg.role
+                content = msg.content
+            elif isinstance(msg, dict):
+                role = msg.get("role")
+                content = msg.get("content", "")
+            else:
+                continue
+            
+            if role == "user":
+                return content or ""
+        return ""
+    
+    def _is_approval(self, message: str) -> bool:
+        """Check if message indicates approval"""
+        approval_words = ["yes", "approve", "confirmed", "proceed", "correct", "looks good", 
+                         "that's right", "exactly", "perfect", "great", "sounds good"]
+        return any(word in message.lower() for word in approval_words)
+    
+    def _is_placeholder_extraction(self, requirements: Dict[str, Any]) -> bool:
+        """Check if extraction resulted in placeholder values"""
+        placeholders = ["extracted from user input", "general", "Not specified", ""]
+        
+        # Check key fields
+        if requirements.get("domain") in placeholders:
+            return True
+        if requirements.get("purpose") in placeholders:
+            return True
+        
+        return False
+    
+    def _generate_specific_clarification(self, user_input: str) -> str:
+        """Generate specific clarification based on what was provided"""
+        user_input_lower = user_input.lower()
+        
+        # Check what information might be missing
+        if any(word in user_input_lower for word in ["education", "tutor", "teach", "learn"]):
+            return """
+I see you're interested in the education domain! To better understand your needs:
+
+1. **Specific Focus**: What type of educational tutoring?
+   - Subject-specific (math, science, languages)?
+   - General academic support?
+   - Test preparation?
+   - Professional skills?
+
+2. **Target Audience**: Who will use this tutor?
+   - K-12 students?
+   - College students?
+   - Adult learners?
+   - Professional development?
+
+3. **Key Features**: What should the tutor do?
+   - Answer questions?
+   - Create lesson plans?
+   - Track progress?
+   - Provide exercises?
+
+Please provide more details about your educational tutoring agent.
+"""
+        
+        # Generic clarification
+        return """
+I need a bit more information to understand your requirements:
+
+1. What specific domain or industry is your agent for?
+2. What main problem will it solve?
+3. Who are the intended users?
+
+For example: "I need a financial advisor agent for personal investment planning" or 
+"I want a healthcare agent to help with patient symptom assessment"
+
+Please provide more details about your agent idea.
+"""
+    
+    def _format_requirements_confirmation(self, requirements: Dict[str, Any]) -> str:
+        """Format requirements for user confirmation"""
+        # Make the domain more readable
+        domain_display = requirements.get('domain', 'Not specified')
+        if domain_display == 'education':
+            domain_display = 'Education/Tutoring'
+        elif domain_display == 'health_fitness':
+            domain_display = 'Healthcare/Fitness'
+        
+        return f"""
+✅ **Project Requirements Captured**
+
+Based on your input, here's what I understand:
+
+**Domain**: {domain_display}
+**Purpose**: {requirements.get('purpose', 'Not specified')}
+**Target Users**: {', '.join(requirements.get('target_users', ['Not specified'])) if isinstance(requirements.get('target_users'), list) else requirements.get('target_users', 'Not specified')}
+**Scale**: {requirements.get('scale', 'Medium').title()}
+**Compliance**: {', '.join(requirements.get('compliance', [])) if requirements.get('compliance') else 'None specified'}
+
+These requirements will form the foundation of your agent design.
+
+Is this correct? Please type "yes" to proceed, or provide any corrections.
+"""
+    
+    async def _update_requirements_from_input(self, 
+                                            current_requirements: Dict[str, Any], 
+                                            user_input: str) -> Dict[str, Any]:
+        """Update requirements based on user corrections"""
+        # Start with current requirements
+        updated = current_requirements.copy()
+        
+        # Re-extract to see if user provided new information
+        new_extraction = await self._extract_initiation_requirements(user_input)
+        
+        # Merge new information if it's not placeholder
+        if not self._is_placeholder_extraction(new_extraction):
+            if new_extraction.get("domain") not in ["extracted from user input", "general"]:
+                updated["domain"] = new_extraction["domain"]
+            if new_extraction.get("purpose") not in ["extracted from user input", ""]:
+                updated["purpose"] = new_extraction["purpose"]
+            if new_extraction.get("target_users") and new_extraction["target_users"] != ["general users"]:
+                updated["target_users"] = new_extraction["target_users"]
+        
+        # Also check for specific corrections in natural language
+        if "not" in user_input.lower() or "actually" in user_input.lower() or "meant" in user_input.lower():
+            # User is correcting something
+            if "domain" in user_input.lower() or "field" in user_input.lower():
+                # Try to extract the corrected domain
+                domain_correction = await self._extract_domain_correction(user_input)
+                if domain_correction:
+                    updated["domain"] = domain_correction
+        
+        return updated
+    
+    async def _extract_domain_correction(self, user_input: str) -> Optional[str]:
+        """Extract domain correction from user input"""
+        # Simple pattern matching for corrections
+        corrections = {
+            "healthcare": ["health", "medical", "patient", "clinical"],
+            "education": ["education", "teaching", "tutoring", "learning"],
+            "finance": ["finance", "banking", "investment", "trading"],
+            "retail": ["retail", "shopping", "ecommerce", "store"],
+            "customer_service": ["customer", "support", "help desk"],
+        }
+        
+        user_input_lower = user_input.lower()
+        for domain, keywords in corrections.items():
+            if any(keyword in user_input_lower for keyword in keywords):
+                return domain
+        
+        return None
     
     @tracer.start_as_current_span("phase_2_domain_setup")
     async def phase_2_domain_setup(self, state: ArchitectBuildState) -> Command:
@@ -558,10 +731,10 @@ This configuration is now locked. Ready for Pipeline Design? (yes/no)
         review_summary = self._generate_review_summary(state)
         
         # Check if we have user approval in the latest message
-        last_message = state.get("messages", [])[-1].content if state.get("messages") else ""
+        last_message = self._get_last_user_message(state)
         
-        # Simple approval detection - in production would be more sophisticated
-        approved = any(word in last_message.lower() for word in ["yes", "approve", "confirmed", "proceed"])
+        # Use the helper method for approval detection
+        approved = self._is_approval(last_message)
         
         if approved:
             # Update approvals and let conditional edge handle routing
@@ -1312,17 +1485,32 @@ Please review the error and contact support if needed.
             # Extract domain from metadata or intents
             domain = mapped.metadata.get("domain", "general")
             if not domain or domain == "general":
-                # Try to infer from intents
-                if "fitness" in user_input.lower() or "health" in user_input.lower():
-                    domain = "health_fitness"
-                elif "finance" in user_input.lower() or "trading" in user_input.lower():
-                    domain = "finance"
-                elif "education" in user_input.lower() or "learning" in user_input.lower():
+                # Try to infer from intents and user input
+                if any(word in user_input.lower() for word in ["tutor", "education", "teaching", "learning", "student"]):
                     domain = "education"
+                elif any(word in user_input.lower() for word in ["health", "medical", "patient", "doctor"]):
+                    domain = "healthcare"
+                elif any(word in user_input.lower() for word in ["finance", "banking", "investment", "trading"]):
+                    domain = "finance"
+                elif any(word in user_input.lower() for word in ["customer", "support", "service", "help"]):
+                    domain = "customer_service"
+            
+            # Extract purpose
+            purpose = mapped.metadata.get("purpose", "")
+            if not purpose and domain:
+                # Infer purpose from domain and input
+                if domain == "education":
+                    purpose = "Provide personalized tutoring and educational support"
+                elif domain == "healthcare":
+                    purpose = "Assist with healthcare-related queries and guidance"
+                elif domain == "finance":
+                    purpose = "Provide financial analysis and advice"
+                else:
+                    purpose = f"Assist users in the {domain} domain"
             
             return {
                 "domain": domain,
-                "purpose": mapped.metadata.get("purpose", user_input[:100]),
+                "purpose": purpose,
                 "target_users": mapped.metadata.get("target_users", ["general users"]),
                 "scale": mapped.constraints.get("scale", "medium"),
                 "compliance": mapped.constraints.get("compliance", [])
