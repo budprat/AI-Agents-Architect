@@ -141,10 +141,8 @@ class StateGraphWorkflow:
         def route_from_initiation(x):
             if x.get("phase_status", {}).get("initiation") == "complete":
                 return "review_checkpoint"
-            elif x.get("awaiting_response"):
-                return END
             else:
-                # Prevent infinite loops - if we're here without awaiting_response or completion, go to END
+                # Always end after initiation to wait for user response
                 return END
         
         workflow.add_conditional_edges(
@@ -1938,6 +1936,10 @@ Analysis completed successfully with high confidence results.
         """Process a user request through the StateGraph workflow"""
         # Convert to ArchitectBuildState
         build_state = ArchitectBuildState(**state)
+        
+        # Clear awaiting_response flag when processing new input
+        if "awaiting_response" in build_state:
+            build_state["awaiting_response"] = False
         
         # Only add user message if there's actual input
         if user_input.strip():
