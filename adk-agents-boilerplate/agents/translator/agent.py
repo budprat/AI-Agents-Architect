@@ -5,15 +5,10 @@ Inherits from BaseAgent for consistency with the codebase architecture.
 """
 
 import os
-import sys
-from pathlib import Path
 from typing import Dict, Any, List, Optional
 import json
 
-# Add parent directories to path
-sys.path.append(str(Path(__file__).parent.parent.parent))
-
-from agents.base_agent import BaseAgent
+from ..base_agent import BaseAgent
 from dotenv import load_dotenv
 
 # Load environment variables

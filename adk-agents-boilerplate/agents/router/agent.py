@@ -8,15 +8,10 @@ Usage: adk api_server agents/
 """
 
 import os
-import sys
-from pathlib import Path
 from typing import Dict, Any, List
 from google.adk.agents import Agent
 from google.adk.models.lite_llm import LiteLlm
 from dotenv import load_dotenv
-
-# Add parent directories to path
-sys.path.append(str(Path(__file__).parent.parent.parent))
 
 # Load environment variables
 load_dotenv()

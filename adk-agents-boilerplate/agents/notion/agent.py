@@ -7,14 +7,9 @@ Uses MCP (Model Context Protocol) for Notion API integration.
 
 import json
 import os
-import sys
-from pathlib import Path
 from typing import Dict, Any, List
 
-# Add parent directories to path
-sys.path.append(str(Path(__file__).parent.parent.parent))
-
-from agents.base_agent import BaseAgent
+from ..base_agent import BaseAgent
 from google.adk.tools.mcp_tool.mcp_toolset import MCPToolset, StdioServerParameters
 from dotenv import load_dotenv
 

@@ -1,867 +1,834 @@
-"""System Architect Sub-Agent for Master Architect v2.0
+"""System Architect Sub-Agent for Master Architect V2.0"""
 
-This sub-agent specializes in designing system architecture, integration patterns,
-scalability solutions, and technical infrastructure for AI agents.
-"""
-
+from typing import Dict, Any, List, Optional
 import logging
-from typing import Dict, Any, List, Optional, Tuple
-from dataclasses import dataclass
-from enum import Enum
-
 from agents.master_architect.sub_agents.base_sub_agent import BaseSubAgent
-from agents.master_architect.models import AgentDesignSpec
 
 logger = logging.getLogger(__name__)
 
 
-class ArchitecturePattern(str, Enum):
-    """Common architecture patterns."""
-    MONOLITHIC = "monolithic"
-    MICROSERVICES = "microservices"
-    SERVERLESS = "serverless"
-    EVENT_DRIVEN = "event_driven"
-    PIPELINE = "pipeline"
-    MESH = "mesh"
-    LAYERED = "layered"
-    HEXAGONAL = "hexagonal"
-
-
-class ScalabilityStrategy(str, Enum):
-    """Scalability strategies."""
-    HORIZONTAL = "horizontal"
-    VERTICAL = "vertical"
-    ELASTIC = "elastic"
-    DISTRIBUTED = "distributed"
-    EDGE = "edge"
-
-
-@dataclass
-class SystemDesign:
-    """Complete system design specification."""
-    architecture_pattern: str
-    components: List[Dict[str, Any]]
-    integrations: List[Dict[str, Any]]
-    data_flow: Dict[str, Any]
-    scalability_strategy: str
-    security_layers: List[str]
-    monitoring_strategy: Dict[str, Any]
-    deployment_model: str
-    technology_stack: Dict[str, List[str]]
-    performance_targets: Dict[str, Any]
-
-
-class SystemArchitect(BaseSubAgent):
+class SystemArchitectAgent(BaseSubAgent):
     """
-    Designs comprehensive system architecture for AI agents including
-    infrastructure, integrations, scalability, and technical patterns.
+    System Architect sub-agent responsible for designing overall agent system architecture,
+    component integration, communication patterns, scalability, and fault tolerance.
     """
     
     def __init__(self):
         super().__init__(
             name="system_architect",
-            capabilities=[
-                "System architecture design",
-                "Integration pattern selection",
-                "Scalability planning",
-                "Performance optimization",
-                "Security architecture",
-                "Technology stack selection",
-                "Infrastructure design",
-                "Monitoring and observability"
-            ]
+            model="gemini-2.0-flash",
+            temperature=0.5,  # Lower temperature for more systematic design
+            max_tokens=3000
+        )
+    
+    def get_description(self) -> str:
+        return """Designs overall agent system architecture and integration strategies.
+        Specializes in:
+        - System architecture design and patterns
+        - Component integration planning
+        - Communication protocol definition
+        - Scalability and performance optimization
+        - Fault tolerance and resilience mechanisms
+        - Distributed system design
+        - Security architecture"""
+    
+    def get_instruction(self) -> str:
+        return """You are a System Architecture specialist focused on designing robust, scalable AI agent systems.
+
+Your responsibilities include:
+1. Designing overall system architecture with clear component boundaries
+2. Planning integration strategies between components
+3. Defining communication patterns and protocols
+4. Ensuring scalability and performance optimization
+5. Implementing fault tolerance and resilience mechanisms
+6. Establishing security and access control architectures
+
+When designing systems:
+- Start with high-level architecture before diving into details
+- Consider both synchronous and asynchronous communication patterns
+- Plan for horizontal and vertical scaling
+- Design with failure scenarios in mind
+- Implement proper isolation and modularity
+- Consider deployment and operational aspects
+- Balance complexity with maintainability
+
+Always provide clear architectural diagrams and implementation roadmaps."""
+    
+    async def process(self, 
+                     context: Dict[str, Any], 
+                     user_input: str,
+                     **kwargs) -> Dict[str, Any]:
+        """
+        Process system architecture requirements for the agent.
+        """
+        # Extract relevant context
+        domain = self.extract_from_context(context, 'domain', 'general')
+        requirements = self.extract_from_context(context, 'requirements', {})
+        capabilities = self.extract_from_context(context, 'capabilities', [])
+        scale_requirements = self.extract_from_context(context, 'scale_requirements', {})
+        
+        # Design overall system architecture
+        system_architecture = await self._design_system_architecture(
+            domain, requirements, capabilities, scale_requirements
         )
         
-        # Architecture pattern characteristics
-        self.pattern_characteristics = {
-            ArchitecturePattern.MICROSERVICES: {
-                "strengths": ["scalability", "flexibility", "fault isolation"],
-                "complexity": "high",
-                "best_for": ["large systems", "multiple teams", "varied workloads"]
-            },
-            ArchitecturePattern.SERVERLESS: {
-                "strengths": ["cost efficiency", "auto-scaling", "low maintenance"],
-                "complexity": "medium",
-                "best_for": ["event processing", "APIs", "variable workloads"]
-            },
-            ArchitecturePattern.EVENT_DRIVEN: {
-                "strengths": ["loose coupling", "real-time processing", "resilience"],
-                "complexity": "high",
-                "best_for": ["streaming data", "async workflows", "notifications"]
-            },
-            ArchitecturePattern.PIPELINE: {
-                "strengths": ["clear flow", "modularity", "testability"],
-                "complexity": "low",
-                "best_for": ["data processing", "ML workflows", "ETL"]
-            }
-        }
-        
-        # Technology stack templates
-        self.tech_stacks = {
-            "google_adk": {
-                "framework": ["Google ADK", "LangGraph", "LangChain"],
-                "runtime": ["Python 3.11+", "AsyncIO"],
-                "database": ["CloudSQL", "Firestore", "BigQuery"],
-                "messaging": ["Pub/Sub", "Cloud Tasks"],
-                "deployment": ["Cloud Run", "GKE", "Vertex AI"]
-            },
-            "aws_native": {
-                "framework": ["AWS Bedrock", "Step Functions"],
-                "runtime": ["Lambda", "ECS", "Fargate"],
-                "database": ["DynamoDB", "RDS", "S3"],
-                "messaging": ["SQS", "SNS", "EventBridge"],
-                "deployment": ["CDK", "CloudFormation"]
-            },
-            "open_source": {
-                "framework": ["LangChain", "FastAPI", "Celery"],
-                "runtime": ["Docker", "Kubernetes"],
-                "database": ["PostgreSQL", "Redis", "Elasticsearch"],
-                "messaging": ["RabbitMQ", "Kafka"],
-                "deployment": ["Helm", "ArgoCD"]
-            }
-        }
-    
-    async def process(self, context: Any, goal: str) -> Dict[str, Any]:
-        """
-        Design system architecture for the agent.
-        
-        Args:
-            context: Planning context with requirements
-            goal: Architecture design goal
-            
-        Returns:
-            Complete system design specification
-        """
-        logger.info(f"Designing system architecture for: {goal}")
-        
-        # Analyze requirements
-        requirements = await self._analyze_system_requirements(context, goal)
-        
-        # Select architecture pattern
-        pattern = await self._select_architecture_pattern(requirements, context)
-        
-        # Design components
-        components = await self._design_components(pattern, requirements, context)
-        
-        # Plan integrations
-        integrations = await self._plan_integrations(components, context)
-        
-        # Design data flow
-        data_flow = await self._design_data_flow(components, integrations)
-        
-        # Plan scalability
-        scalability = await self._plan_scalability(requirements, pattern)
-        
-        # Design security layers
-        security = await self._design_security_layers(requirements, context)
-        
-        # Select technology stack
-        tech_stack = await self._select_technology_stack(requirements, context)
-        
-        # Create monitoring strategy
-        monitoring = await self._create_monitoring_strategy(components, requirements)
-        
-        # Compile system design
-        system_design = SystemDesign(
-            architecture_pattern=pattern,
-            components=components,
-            integrations=integrations,
-            data_flow=data_flow,
-            scalability_strategy=scalability,
-            security_layers=security,
-            monitoring_strategy=monitoring,
-            deployment_model=self._determine_deployment_model(requirements),
-            technology_stack=tech_stack,
-            performance_targets=self._define_performance_targets(requirements)
+        # Plan component integration
+        integration_plan = await self._plan_component_integration(
+            system_architecture, capabilities
         )
         
-        return {
-            "system_design": system_design,
-            "architecture_diagram": await self._generate_architecture_diagram(system_design),
-            "deployment_requirements": await self._analyze_deployment_requirements(system_design),
-            "cost_estimation": await self._estimate_infrastructure_cost(system_design),
-            "recommendations": await self._generate_recommendations(system_design, context)
+        # Define communication patterns
+        communication_patterns = await self._define_communication_patterns(
+            system_architecture, requirements
+        )
+        
+        # Design scalability strategy
+        scalability_design = await self._design_scalability(
+            scale_requirements, system_architecture
+        )
+        
+        # Implement fault tolerance
+        fault_tolerance = await self._design_fault_tolerance(
+            system_architecture, requirements
+        )
+        
+        # Create security architecture
+        security_architecture = await self._design_security_architecture(
+            requirements, system_architecture
+        )
+        
+        # Compile architecture blueprint
+        architecture_blueprint = {
+            "system_architecture": system_architecture,
+            "integration_plan": integration_plan,
+            "communication_patterns": communication_patterns,
+            "scalability_design": scalability_design,
+            "fault_tolerance": fault_tolerance,
+            "security_architecture": security_architecture,
+            "deployment_strategy": self._create_deployment_strategy(
+                system_architecture, scalability_design
+            ),
+            "operational_considerations": self._define_operational_considerations(
+                system_architecture, fault_tolerance
+            )
         }
+        
+        return self.format_response(
+            content=self._format_architecture_blueprint(architecture_blueprint),
+            metadata={
+                "architecture_type": system_architecture.get("type", "microservices"),
+                "component_count": len(system_architecture.get("components", [])),
+                "integration_points": len(integration_plan.get("interfaces", [])),
+                "scalability_model": scalability_design.get("model", "horizontal"),
+                "fault_tolerance_level": fault_tolerance.get("level", "high")
+            }
+        )
     
-    async def _analyze_system_requirements(self, context: Any, goal: str) -> Dict[str, Any]:
-        """Analyze system requirements from context and goal."""
-        requirements = {
-            "scale": "medium",  # small, medium, large, enterprise
-            "performance": "standard",  # standard, high, real-time
-            "availability": "high",  # standard, high, critical
-            "complexity": "moderate",  # simple, moderate, complex, expert
-            "integrations": [],
-            "data_volume": "moderate",  # low, moderate, high, massive
-            "user_load": "moderate",  # low, moderate, high, extreme
-            "special_requirements": []
-        }
+    async def _design_system_architecture(self,
+                                        domain: str,
+                                        requirements: Dict[str, Any],
+                                        capabilities: List[str],
+                                        scale_requirements: Dict[str, Any]) -> Dict[str, Any]:
+        """Design the overall system architecture."""
         
-        # Analyze scale requirements
-        if any(term in goal.lower() for term in ["enterprise", "large-scale", "global"]):
-            requirements["scale"] = "large"
-        elif any(term in goal.lower() for term in ["startup", "small", "prototype"]):
-            requirements["scale"] = "small"
+        # Determine architecture type based on requirements
+        architecture_type = self._determine_architecture_type(
+            requirements, scale_requirements
+        )
         
-        # Analyze performance needs
-        if any(term in goal.lower() for term in ["real-time", "low-latency", "streaming"]):
-            requirements["performance"] = "real-time"
-        elif any(term in goal.lower() for term in ["high-performance", "fast", "optimized"]):
-            requirements["performance"] = "high"
-        
-        # Check for integration requirements
-        if hasattr(context, 'discovered_requirements'):
-            integrations = context.discovered_requirements.get('integrations', [])
-            requirements["integrations"] = integrations
-        
-        # Special requirements
-        if "multi-tenant" in goal.lower():
-            requirements["special_requirements"].append("multi-tenancy")
-        if "offline" in goal.lower() or "edge" in goal.lower():
-            requirements["special_requirements"].append("offline-capable")
-        if "compliance" in goal.lower():
-            requirements["special_requirements"].append("compliance-ready")
-        
-        return requirements
-    
-    async def _select_architecture_pattern(self, 
-                                         requirements: Dict[str, Any],
-                                         context: Any) -> str:
-        """Select appropriate architecture pattern."""
-        # Decision matrix for pattern selection
-        if requirements["scale"] == "small" and requirements["complexity"] == "simple":
-            return ArchitecturePattern.MONOLITHIC.value
-        
-        if requirements["performance"] == "real-time":
-            return ArchitecturePattern.EVENT_DRIVEN.value
-        
-        if requirements["scale"] in ["large", "enterprise"]:
-            if len(requirements["integrations"]) > 5:
-                return ArchitecturePattern.MESH.value
-            else:
-                return ArchitecturePattern.MICROSERVICES.value
-        
-        if "data processing" in str(context) or "pipeline" in str(context):
-            return ArchitecturePattern.PIPELINE.value
-        
-        if requirements["special_requirements"]:
-            if "offline-capable" in requirements["special_requirements"]:
-                return ArchitecturePattern.EDGE.value
-        
-        # Default to serverless for modern, scalable architecture
-        return ArchitecturePattern.SERVERLESS.value
-    
-    async def _design_components(self,
-                               pattern: str,
-                               requirements: Dict[str, Any],
-                               context: Any) -> List[Dict[str, Any]]:
-        """Design system components based on pattern."""
+        # Define core components
         components = []
         
-        # Core components based on pattern
-        if pattern == ArchitecturePattern.MICROSERVICES.value:
-            components.extend([
-                {
-                    "name": "API Gateway",
-                    "type": "gateway",
-                    "responsibilities": ["Request routing", "Authentication", "Rate limiting"],
-                    "technology": "Kong/Envoy",
-                    "scaling": "horizontal"
-                },
-                {
-                    "name": "Agent Service",
-                    "type": "service",
-                    "responsibilities": ["Core agent logic", "Request processing"],
-                    "technology": "FastAPI/gRPC",
-                    "scaling": "horizontal"
-                },
-                {
-                    "name": "Knowledge Service",
-                    "type": "service",
-                    "responsibilities": ["Knowledge base management", "Context retrieval"],
-                    "technology": "Vector DB + API",
-                    "scaling": "horizontal"
-                },
-                {
-                    "name": "Integration Service",
-                    "type": "service",
-                    "responsibilities": ["External integrations", "Data transformation"],
-                    "technology": "Apache Camel/Spring Integration",
-                    "scaling": "horizontal"
-                }
-            ])
-        
-        elif pattern == ArchitecturePattern.SERVERLESS.value:
-            components.extend([
-                {
-                    "name": "API Functions",
-                    "type": "function",
-                    "responsibilities": ["HTTP endpoints", "Request handling"],
-                    "technology": "Cloud Functions/Lambda",
-                    "scaling": "automatic"
-                },
-                {
-                    "name": "Processing Functions",
-                    "type": "function",
-                    "responsibilities": ["Agent logic", "Task processing"],
-                    "technology": "Cloud Run/Fargate",
-                    "scaling": "automatic"
-                },
-                {
-                    "name": "State Store",
-                    "type": "database",
-                    "responsibilities": ["Session state", "Context storage"],
-                    "technology": "Firestore/DynamoDB",
-                    "scaling": "automatic"
-                }
-            ])
-        
-        elif pattern == ArchitecturePattern.EVENT_DRIVEN.value:
-            components.extend([
-                {
-                    "name": "Event Router",
-                    "type": "messaging",
-                    "responsibilities": ["Event routing", "Topic management"],
-                    "technology": "Kafka/Pub-Sub",
-                    "scaling": "horizontal"
-                },
-                {
-                    "name": "Event Processors",
-                    "type": "processor",
-                    "responsibilities": ["Event handling", "Stream processing"],
-                    "technology": "Kafka Streams/Dataflow",
-                    "scaling": "horizontal"
-                },
-                {
-                    "name": "Event Store",
-                    "type": "database",
-                    "responsibilities": ["Event sourcing", "Audit trail"],
-                    "technology": "EventStore/Kafka",
-                    "scaling": "horizontal"
-                }
-            ])
-        
-        # Add common components
-        components.extend([
-            {
-                "name": "Monitoring Stack",
-                "type": "infrastructure",
-                "responsibilities": ["Metrics", "Logging", "Tracing"],
-                "technology": "Prometheus/Grafana/Jaeger",
-                "scaling": "vertical"
-            },
-            {
-                "name": "Security Layer",
-                "type": "infrastructure",
-                "responsibilities": ["Authentication", "Authorization", "Encryption"],
-                "technology": "OAuth2/JWT/TLS",
-                "scaling": "horizontal"
-            }
-        ])
-        
-        # Add specialized components based on requirements
-        if requirements["performance"] == "real-time":
-            components.append({
-                "name": "Cache Layer",
-                "type": "cache",
-                "responsibilities": ["Response caching", "Session caching"],
-                "technology": "Redis/Memcached",
-                "scaling": "horizontal"
-            })
-        
-        if requirements["data_volume"] in ["high", "massive"]:
-            components.append({
-                "name": "Data Pipeline",
-                "type": "pipeline",
-                "responsibilities": ["Data ingestion", "ETL", "Analytics"],
-                "technology": "Apache Beam/Dataflow",
-                "scaling": "horizontal"
-            })
-        
-        return components
-    
-    async def _plan_integrations(self,
-                               components: List[Dict[str, Any]],
-                               context: Any) -> List[Dict[str, Any]]:
-        """Plan system integrations."""
-        integrations = []
-        
-        # Standard integrations
-        integrations.extend([
-            {
-                "name": "LLM Integration",
-                "type": "api",
-                "protocol": "REST/gRPC",
-                "authentication": "API Key/OAuth",
-                "patterns": ["Circuit breaker", "Retry", "Fallback"],
-                "libraries": ["OpenAI SDK", "Anthropic SDK", "Google AI SDK"]
-            },
-            {
-                "name": "Vector Database",
-                "type": "database",
-                "protocol": "Native SDK",
-                "authentication": "Connection string",
-                "patterns": ["Connection pooling", "Query optimization"],
-                "libraries": ["Pinecone", "Weaviate", "ChromaDB"]
-            }
-        ])
-        
-        # Check for specific integration needs in context
-        if hasattr(context, 'discovered_requirements'):
-            required_integrations = context.discovered_requirements.get('integrations', [])
-            
-            for integration in required_integrations:
-                if "database" in integration.lower():
-                    integrations.append({
-                        "name": f"{integration} Integration",
-                        "type": "database",
-                        "protocol": "JDBC/ODBC",
-                        "authentication": "Credentials",
-                        "patterns": ["Connection pooling", "Transaction management"],
-                        "libraries": ["SQLAlchemy", "Prisma"]
-                    })
-                elif "api" in integration.lower():
-                    integrations.append({
-                        "name": f"{integration} Integration",
-                        "type": "api",
-                        "protocol": "REST",
-                        "authentication": "OAuth2/API Key",
-                        "patterns": ["Rate limiting", "Caching"],
-                        "libraries": ["Requests", "HTTPX"]
-                    })
-        
-        # Add monitoring integrations
-        integrations.append({
-            "name": "Observability Stack",
-            "type": "monitoring",
-            "protocol": "OpenTelemetry",
-            "authentication": "Service account",
-            "patterns": ["Distributed tracing", "Metrics aggregation"],
-            "libraries": ["OpenTelemetry SDK", "Prometheus client"]
+        # Core agent component
+        components.append({
+            "name": "core_agent",
+            "type": "processing",
+            "description": f"Main {domain} agent processing unit",
+            "responsibilities": [
+                "Request processing",
+                "Business logic execution",
+                "Response generation"
+            ],
+            "interfaces": ["api", "message_queue"],
+            "dependencies": ["knowledge_base", "tool_registry"]
         })
         
-        return integrations
+        # Knowledge management component
+        if any(cap in str(capabilities) for cap in ["knowledge", "learning", "context"]):
+            components.append({
+                "name": "knowledge_manager",
+                "type": "data",
+                "description": "Knowledge base and context management",
+                "responsibilities": [
+                    "Knowledge storage and retrieval",
+                    "Context management",
+                    "Learning and adaptation"
+                ],
+                "interfaces": ["grpc", "rest_api"],
+                "dependencies": ["vector_database", "cache"]
+            })
+        
+        # Tool orchestration component
+        if any(cap in str(capabilities) for cap in ["tool", "integration", "api"]):
+            components.append({
+                "name": "tool_orchestrator",
+                "type": "integration",
+                "description": "External tool and API integration",
+                "responsibilities": [
+                    "Tool registration and discovery",
+                    "API gateway functionality",
+                    "Rate limiting and retry logic"
+                ],
+                "interfaces": ["rest_api", "webhook"],
+                "dependencies": ["service_registry", "circuit_breaker"]
+            })
+        
+        # Communication gateway
+        components.append({
+            "name": "communication_gateway",
+            "type": "gateway",
+            "description": "Entry point for all agent interactions",
+            "responsibilities": [
+                "Request routing",
+                "Protocol translation",
+                "Authentication and authorization"
+            ],
+            "interfaces": ["http", "websocket", "grpc"],
+            "dependencies": ["auth_service", "load_balancer"]
+        })
+        
+        # Monitoring and observability
+        components.append({
+            "name": "observability_stack",
+            "type": "infrastructure",
+            "description": "Monitoring, logging, and tracing",
+            "responsibilities": [
+                "Metrics collection",
+                "Distributed tracing",
+                "Log aggregation",
+                "Alerting"
+            ],
+            "interfaces": ["metrics_api", "trace_collector"],
+            "dependencies": ["time_series_db", "log_storage"]
+        })
+        
+        return {
+            "type": architecture_type,
+            "components": components,
+            "layers": self._define_architecture_layers(components),
+            "data_flow": self._design_data_flow(components),
+            "deployment_model": self._determine_deployment_model(scale_requirements)
+        }
     
-    async def _design_data_flow(self,
-                              components: List[Dict[str, Any]],
-                              integrations: List[Dict[str, Any]]) -> Dict[str, Any]:
-        """Design data flow architecture."""
-        data_flow = {
-            "ingestion": {
-                "methods": ["REST API", "Webhooks", "Event streams"],
-                "formats": ["JSON", "Protocol Buffers", "Avro"],
-                "validation": "Schema-based"
+    async def _plan_component_integration(self,
+                                        architecture: Dict[str, Any],
+                                        capabilities: List[str]) -> Dict[str, Any]:
+        """Plan integration between system components."""
+        
+        interfaces = []
+        components = architecture.get("components", [])
+        
+        # Define interfaces between components
+        for i, comp1 in enumerate(components):
+            for j, comp2 in enumerate(components):
+                if i < j:  # Avoid duplicates
+                    # Check if components need to communicate
+                    if self._components_need_integration(comp1, comp2):
+                        interface = {
+                            "from": comp1["name"],
+                            "to": comp2["name"],
+                            "protocol": self._select_integration_protocol(comp1, comp2),
+                            "pattern": self._select_communication_pattern(comp1, comp2),
+                            "data_format": "json",
+                            "security": "mutual_tls",
+                            "retry_policy": {
+                                "max_retries": 3,
+                                "backoff": "exponential",
+                                "timeout": 30
+                            }
+                        }
+                        interfaces.append(interface)
+        
+        # Define integration standards
+        standards = {
+            "api_versioning": "semantic_versioning",
+            "data_contracts": "json_schema",
+            "error_handling": "structured_errors",
+            "monitoring": "opentelemetry",
+            "documentation": "openapi_3.0"
+        }
+        
+        # Create integration testing strategy
+        testing_strategy = {
+            "unit_tests": "component_isolation",
+            "integration_tests": "contract_testing",
+            "end_to_end_tests": "scenario_based",
+            "performance_tests": "load_and_stress",
+            "chaos_tests": "failure_injection"
+        }
+        
+        return {
+            "interfaces": interfaces,
+            "standards": standards,
+            "testing_strategy": testing_strategy,
+            "service_mesh": self._should_use_service_mesh(interfaces),
+            "api_gateway": True
+        }
+    
+    async def _define_communication_patterns(self,
+                                           architecture: Dict[str, Any],
+                                           requirements: Dict[str, Any]) -> Dict[str, Any]:
+        """Define communication patterns for the system."""
+        
+        patterns = []
+        
+        # Synchronous patterns
+        patterns.append({
+            "name": "request_response",
+            "type": "synchronous",
+            "use_cases": [
+                "User queries",
+                "Real-time processing",
+                "Immediate feedback required"
+            ],
+            "protocols": ["HTTP/REST", "gRPC"],
+            "timeout": 30,
+            "circuit_breaker": True
+        })
+        
+        # Asynchronous patterns
+        patterns.append({
+            "name": "event_driven",
+            "type": "asynchronous",
+            "use_cases": [
+                "Background processing",
+                "System events",
+                "Decoupled workflows"
+            ],
+            "protocols": ["AMQP", "Kafka"],
+            "delivery_guarantee": "at_least_once",
+            "ordering": "partition_based"
+        })
+        
+        # Streaming patterns
+        if requirements.get("real_time_processing"):
+            patterns.append({
+                "name": "streaming",
+                "type": "continuous",
+                "use_cases": [
+                    "Real-time updates",
+                    "Live data processing",
+                    "Progressive responses"
+                ],
+                "protocols": ["WebSocket", "Server-Sent Events"],
+                "buffering": "adaptive",
+                "flow_control": True
+            })
+        
+        # Batch patterns
+        if requirements.get("batch_processing"):
+            patterns.append({
+                "name": "batch_processing",
+                "type": "scheduled",
+                "use_cases": [
+                    "Bulk operations",
+                    "Periodic updates",
+                    "Data synchronization"
+                ],
+                "protocols": ["Job Queue", "Cron"],
+                "concurrency": "configurable",
+                "error_handling": "dead_letter_queue"
+            })
+        
+        return {
+            "patterns": patterns,
+            "default_pattern": "request_response",
+            "pattern_selection_criteria": {
+                "latency_requirements": "synchronous_for_low_latency",
+                "throughput_requirements": "asynchronous_for_high_throughput",
+                "reliability_requirements": "event_driven_with_persistence"
             },
-            "processing": {
-                "stages": ["Validation", "Transformation", "Enrichment", "Routing"],
-                "patterns": ["Pipeline", "Stream processing", "Batch processing"],
-                "error_handling": "Dead letter queue"
+            "message_serialization": "protocol_buffers",
+            "compression": "gzip"
+        }
+    
+    async def _design_scalability(self,
+                                scale_requirements: Dict[str, Any],
+                                architecture: Dict[str, Any]) -> Dict[str, Any]:
+        """Design scalability strategy for the system."""
+        
+        # Determine scaling model
+        scaling_model = "horizontal" if scale_requirements.get("users", 1000) > 10000 else "vertical"
+        
+        scalability_design = {
+            "model": scaling_model,
+            "strategies": []
+        }
+        
+        # Horizontal scaling strategy
+        if scaling_model == "horizontal":
+            scalability_design["strategies"].append({
+                "type": "horizontal_scaling",
+                "components": ["core_agent", "communication_gateway"],
+                "auto_scaling": {
+                    "enabled": True,
+                    "min_instances": 2,
+                    "max_instances": 100,
+                    "metrics": ["cpu_usage", "request_rate", "response_time"],
+                    "scale_up_threshold": 70,
+                    "scale_down_threshold": 30
+                },
+                "load_balancing": {
+                    "algorithm": "least_connections",
+                    "health_checks": "active",
+                    "session_affinity": False
+                }
+            })
+        
+        # Data layer scaling
+        scalability_design["strategies"].append({
+            "type": "data_layer_scaling",
+            "components": ["knowledge_manager", "vector_database"],
+            "sharding": {
+                "strategy": "hash_based",
+                "shard_key": "user_id",
+                "replication_factor": 3
             },
-            "storage": {
-                "patterns": ["Event sourcing", "CQRS", "Data lake"],
-                "partitioning": "Time-based/Hash-based",
-                "retention": "Policy-based"
-            },
-            "distribution": {
-                "methods": ["Push notifications", "Webhooks", "Polling"],
-                "formats": ["JSON", "XML", "Binary"],
-                "caching": "Multi-level"
+            "caching": {
+                "levels": ["memory", "distributed_cache", "cdn"],
+                "eviction_policy": "lru",
+                "ttl": 3600
+            }
+        })
+        
+        # Performance optimization
+        scalability_design["performance_optimization"] = {
+            "connection_pooling": True,
+            "request_batching": True,
+            "async_processing": True,
+            "resource_limits": {
+                "max_connections": 10000,
+                "max_memory": "8GB",
+                "max_cpu": "4 cores"
             }
         }
         
-        # Adjust based on component types
-        service_components = [c for c in components if c["type"] == "service"]
-        if len(service_components) > 3:
-            data_flow["processing"]["patterns"].append("Service mesh")
-            data_flow["distribution"]["methods"].append("gRPC streaming")
+        # Capacity planning
+        scalability_design["capacity_planning"] = {
+            "growth_projection": "20% monthly",
+            "peak_handling": "3x average load",
+            "geographic_distribution": scale_requirements.get("regions", ["us-east"]),
+            "edge_caching": scale_requirements.get("global", False)
+        }
         
-        return data_flow
+        return scalability_design
     
-    async def _plan_scalability(self,
-                              requirements: Dict[str, Any],
-                              pattern: str) -> str:
-        """Plan scalability strategy."""
-        # Determine base strategy
-        if pattern in [ArchitecturePattern.SERVERLESS.value, ArchitecturePattern.EDGE.value]:
-            return ScalabilityStrategy.ELASTIC.value
+    async def _design_fault_tolerance(self,
+                                    architecture: Dict[str, Any],
+                                    requirements: Dict[str, Any]) -> Dict[str, Any]:
+        """Design fault tolerance mechanisms."""
         
-        if requirements["scale"] in ["large", "enterprise"]:
-            return ScalabilityStrategy.HORIZONTAL.value
+        fault_tolerance = {
+            "level": "high" if requirements.get("availability", 0.99) >= 0.999 else "standard",
+            "mechanisms": []
+        }
         
-        if requirements["performance"] == "real-time":
-            return ScalabilityStrategy.DISTRIBUTED.value
+        # Redundancy mechanisms
+        fault_tolerance["mechanisms"].append({
+            "type": "redundancy",
+            "strategies": [
+                {
+                    "name": "active_active",
+                    "components": ["core_agent", "communication_gateway"],
+                    "minimum_replicas": 3,
+                    "geographic_distribution": True
+                },
+                {
+                    "name": "hot_standby",
+                    "components": ["knowledge_manager"],
+                    "failover_time": 30,
+                    "data_sync": "continuous"
+                }
+            ]
+        })
         
-        if requirements["user_load"] in ["high", "extreme"]:
-            return ScalabilityStrategy.HORIZONTAL.value
+        # Circuit breaker pattern
+        fault_tolerance["mechanisms"].append({
+            "type": "circuit_breaker",
+            "configuration": {
+                "failure_threshold": 5,
+                "timeout": 30,
+                "reset_timeout": 60,
+                "half_open_requests": 3
+            },
+            "fallback_strategies": [
+                "cached_response",
+                "default_response",
+                "graceful_degradation"
+            ]
+        })
         
-        # Default to elastic for cloud-native
-        return ScalabilityStrategy.ELASTIC.value
+        # Retry and timeout policies
+        fault_tolerance["mechanisms"].append({
+            "type": "retry_policies",
+            "strategies": {
+                "exponential_backoff": {
+                    "initial_delay": 1,
+                    "max_delay": 60,
+                    "multiplier": 2,
+                    "max_retries": 5
+                },
+                "timeout_policies": {
+                    "connection_timeout": 10,
+                    "request_timeout": 30,
+                    "total_timeout": 120
+                }
+            }
+        })
+        
+        # Health monitoring
+        fault_tolerance["health_monitoring"] = {
+            "health_checks": {
+                "liveness": "/health/live",
+                "readiness": "/health/ready",
+                "startup": "/health/startup"
+            },
+            "monitoring_interval": 10,
+            "failure_detection": "consensus_based",
+            "auto_recovery": True
+        }
+        
+        # Disaster recovery
+        fault_tolerance["disaster_recovery"] = {
+            "backup_strategy": "continuous_replication",
+            "recovery_time_objective": 60,  # minutes
+            "recovery_point_objective": 5,   # minutes
+            "backup_locations": ["primary_region", "secondary_region"],
+            "test_frequency": "monthly"
+        }
+        
+        return fault_tolerance
     
-    async def _design_security_layers(self,
-                                    requirements: Dict[str, Any],
-                                    context: Any) -> List[str]:
-        """Design security architecture layers."""
-        security_layers = [
-            "TLS encryption for all communications",
-            "API authentication (OAuth2/JWT)",
-            "Role-based access control (RBAC)",
-            "Input validation and sanitization",
-            "Rate limiting and DDoS protection"
-        ]
+    async def _design_security_architecture(self,
+                                          requirements: Dict[str, Any],
+                                          architecture: Dict[str, Any]) -> Dict[str, Any]:
+        """Design security architecture for the system."""
         
-        # Add based on requirements
-        if "compliance-ready" in requirements.get("special_requirements", []):
-            security_layers.extend([
-                "Audit logging and compliance tracking",
-                "Data encryption at rest",
-                "Key management service integration",
-                "Regular security scanning"
-            ])
+        security_architecture = {
+            "authentication": {
+                "methods": ["oauth2", "api_key", "jwt"],
+                "multi_factor": requirements.get("mfa", False),
+                "session_management": {
+                    "type": "stateless",
+                    "token_expiry": 3600,
+                    "refresh_token": True
+                }
+            },
+            "authorization": {
+                "model": "rbac",  # Role-Based Access Control
+                "granularity": "resource_level",
+                "policy_engine": "opa",  # Open Policy Agent
+                "audit_logging": True
+            },
+            "encryption": {
+                "data_at_rest": {
+                    "algorithm": "AES-256-GCM",
+                    "key_management": "kms",
+                    "key_rotation": "quarterly"
+                },
+                "data_in_transit": {
+                    "protocol": "TLS 1.3",
+                    "certificate_management": "automated",
+                    "mutual_tls": True
+                }
+            },
+            "network_security": {
+                "segmentation": "micro_segmentation",
+                "firewall_rules": "least_privilege",
+                "ddos_protection": True,
+                "intrusion_detection": "anomaly_based"
+            },
+            "api_security": {
+                "rate_limiting": {
+                    "strategy": "token_bucket",
+                    "limits": {
+                        "per_minute": 100,
+                        "per_hour": 5000,
+                        "per_day": 100000
+                    }
+                },
+                "input_validation": "strict",
+                "output_sanitization": True,
+                "cors_policy": "restrictive"
+            },
+            "compliance": {
+                "standards": ["SOC2", "GDPR", "HIPAA"],
+                "data_residency": "configurable",
+                "audit_trails": "immutable",
+                "retention_policy": "7_years"
+            }
+        }
         
-        if requirements["scale"] in ["large", "enterprise"]:
-            security_layers.extend([
-                "Web Application Firewall (WAF)",
-                "Intrusion detection system",
-                "Security information and event management (SIEM)",
-                "Zero-trust network architecture"
-            ])
-        
-        if "multi-tenancy" in requirements.get("special_requirements", []):
-            security_layers.extend([
-                "Tenant isolation",
-                "Resource quotas per tenant",
-                "Separate encryption keys per tenant"
-            ])
-        
-        return security_layers
+        return security_architecture
     
-    async def _select_technology_stack(self,
-                                     requirements: Dict[str, Any],
-                                     context: Any) -> Dict[str, List[str]]:
-        """Select appropriate technology stack."""
-        # Check for specific platform preference
-        if hasattr(context, 'platform_preference'):
-            platform = context.platform_preference
+    def _determine_architecture_type(self,
+                                   requirements: Dict[str, Any],
+                                   scale_requirements: Dict[str, Any]) -> str:
+        """Determine the appropriate architecture type."""
+        if scale_requirements.get("users", 0) > 100000:
+            return "microservices"
+        elif requirements.get("modularity", False):
+            return "modular_monolith"
         else:
-            # Default to Google ADK as per project
-            platform = "google_adk"
-        
-        # Get base stack
-        stack = self.tech_stacks.get(platform, self.tech_stacks["google_adk"]).copy()
-        
-        # Enhance based on requirements
-        if requirements["performance"] == "real-time":
-            stack["messaging"] = ["Kafka", "Redis Streams"] + stack.get("messaging", [])
-            stack["cache"] = ["Redis", "Memcached"]
-        
-        if requirements["data_volume"] in ["high", "massive"]:
-            stack["analytics"] = ["BigQuery", "Databricks", "Snowflake"]
-            stack["storage"] = ["Object storage", "Data lake"]
-        
-        if requirements["scale"] in ["large", "enterprise"]:
-            stack["orchestration"] = ["Kubernetes", "Service mesh"]
-            stack["ci_cd"] = ["GitOps", "ArgoCD", "Flux"]
-        
-        return stack
+            return "monolithic"
     
-    async def _create_monitoring_strategy(self,
-                                        components: List[Dict[str, Any]],
-                                        requirements: Dict[str, Any]) -> Dict[str, Any]:
-        """Create comprehensive monitoring strategy."""
-        strategy = {
-            "metrics": {
-                "business": ["Request rate", "Success rate", "User satisfaction"],
-                "technical": ["Latency", "Error rate", "Resource utilization"],
-                "custom": ["Agent performance", "Knowledge accuracy"]
+    def _define_architecture_layers(self, components: List[Dict[str, Any]]) -> List[Dict[str, str]]:
+        """Define architectural layers."""
+        return [
+            {
+                "name": "presentation",
+                "description": "User interface and API layer",
+                "components": ["communication_gateway"]
             },
-            "logging": {
-                "levels": ["ERROR", "WARN", "INFO", "DEBUG"],
-                "structured": True,
-                "centralized": True,
-                "retention": "30 days" if requirements["scale"] == "small" else "90 days"
+            {
+                "name": "business",
+                "description": "Core business logic and processing",
+                "components": ["core_agent", "tool_orchestrator"]
             },
-            "tracing": {
-                "enabled": True,
-                "sampling": "1%" if requirements["scale"] == "large" else "10%",
-                "propagation": "W3C Trace Context"
+            {
+                "name": "data",
+                "description": "Data management and persistence",
+                "components": ["knowledge_manager"]
             },
-            "alerting": {
-                "channels": ["Email", "Slack", "PagerDuty"],
-                "rules": [
-                    "Error rate > 5%",
-                    "Latency p99 > 1s",
-                    "Availability < 99.9%"
-                ]
+            {
+                "name": "infrastructure",
+                "description": "Supporting infrastructure services",
+                "components": ["observability_stack"]
+            }
+        ]
+    
+    def _design_data_flow(self, components: List[Dict[str, Any]]) -> List[Dict[str, str]]:
+        """Design data flow between components."""
+        flows = []
+        
+        # Main request flow
+        flows.append({
+            "name": "request_processing",
+            "path": ["communication_gateway", "core_agent", "knowledge_manager", "core_agent", "communication_gateway"],
+            "type": "bidirectional",
+            "data_transformation": "minimal"
+        })
+        
+        # Tool execution flow
+        if any(c["name"] == "tool_orchestrator" for c in components):
+            flows.append({
+                "name": "tool_execution",
+                "path": ["core_agent", "tool_orchestrator", "external_service", "tool_orchestrator", "core_agent"],
+                "type": "request_response",
+                "data_transformation": "protocol_adaptation"
+            })
+        
+        return flows
+    
+    def _determine_deployment_model(self, scale_requirements: Dict[str, Any]) -> str:
+        """Determine deployment model based on scale requirements."""
+        if scale_requirements.get("global", False):
+            return "multi_region_active_active"
+        elif scale_requirements.get("high_availability", False):
+            return "multi_zone_redundant"
+        else:
+            return "single_region"
+    
+    def _components_need_integration(self, comp1: Dict[str, Any], comp2: Dict[str, Any]) -> bool:
+        """Check if two components need integration."""
+        # Check dependencies
+        if comp2["name"] in comp1.get("dependencies", []):
+            return True
+        if comp1["name"] in comp2.get("dependencies", []):
+            return True
+        
+        # Check common interfaces
+        common_interfaces = set(comp1.get("interfaces", [])) & set(comp2.get("interfaces", []))
+        return len(common_interfaces) > 0
+    
+    def _select_integration_protocol(self, comp1: Dict[str, Any], comp2: Dict[str, Any]) -> str:
+        """Select appropriate integration protocol."""
+        # High-performance internal communication
+        if comp1["type"] == "processing" and comp2["type"] == "processing":
+            return "grpc"
+        # External-facing APIs
+        elif "gateway" in comp1["type"] or "gateway" in comp2["type"]:
+            return "rest"
+        # Data-intensive operations
+        elif comp1["type"] == "data" or comp2["type"] == "data":
+            return "grpc"
+        else:
+            return "rest"
+    
+    def _select_communication_pattern(self, comp1: Dict[str, Any], comp2: Dict[str, Any]) -> str:
+        """Select communication pattern between components."""
+        # Real-time requirements
+        if "real_time" in str(comp1.get("responsibilities", [])) + str(comp2.get("responsibilities", [])):
+            return "synchronous"
+        # Background processing
+        elif "background" in str(comp1.get("responsibilities", [])) + str(comp2.get("responsibilities", [])):
+            return "asynchronous"
+        else:
+            return "request_response"
+    
+    def _should_use_service_mesh(self, interfaces: List[Dict[str, Any]]) -> bool:
+        """Determine if service mesh is needed."""
+        # Use service mesh for complex microservices with many interfaces
+        return len(interfaces) > 10
+    
+    def _create_deployment_strategy(self,
+                                  architecture: Dict[str, Any],
+                                  scalability: Dict[str, Any]) -> Dict[str, Any]:
+        """Create deployment strategy."""
+        return {
+            "containerization": {
+                "platform": "docker",
+                "orchestration": "kubernetes",
+                "registry": "private_registry"
             },
-            "dashboards": [
-                "System overview",
-                "Performance metrics",
-                "Business KPIs",
-                "Security events"
+            "deployment_patterns": {
+                "strategy": "blue_green",
+                "canary_rollout": True,
+                "rollback_automation": True
+            },
+            "infrastructure_as_code": {
+                "tool": "terraform",
+                "version_control": True,
+                "environment_parity": True
+            },
+            "environments": [
+                {
+                    "name": "development",
+                    "scale": "minimal",
+                    "data": "synthetic"
+                },
+                {
+                    "name": "staging",
+                    "scale": "production_like",
+                    "data": "anonymized_production"
+                },
+                {
+                    "name": "production",
+                    "scale": "full",
+                    "data": "live"
+                }
             ]
         }
-        
-        # Enhance for enterprise
-        if requirements["scale"] in ["large", "enterprise"]:
-            strategy["slo_monitoring"] = {
-                "availability": "99.95%",
-                "latency": "p99 < 500ms",
-                "error_budget": "0.05%"
-            }
-            strategy["synthetic_monitoring"] = {
-                "enabled": True,
-                "frequency": "5 minutes",
-                "locations": ["global"]
-            }
-        
-        return strategy
     
-    def _determine_deployment_model(self, requirements: Dict[str, Any]) -> str:
-        """Determine deployment model based on requirements."""
-        if "offline-capable" in requirements.get("special_requirements", []):
-            return "Hybrid (Cloud + Edge)"
-        
-        if requirements["scale"] == "enterprise":
-            return "Multi-region cloud"
-        
-        if requirements["scale"] == "small":
-            return "Single region cloud"
-        
-        return "Multi-zone cloud"
-    
-    def _define_performance_targets(self, requirements: Dict[str, Any]) -> Dict[str, Any]:
-        """Define performance targets based on requirements."""
-        targets = {
-            "latency": {
-                "p50": "100ms",
-                "p95": "500ms",
-                "p99": "1s"
+    def _define_operational_considerations(self,
+                                         architecture: Dict[str, Any],
+                                         fault_tolerance: Dict[str, Any]) -> Dict[str, Any]:
+        """Define operational considerations."""
+        return {
+            "monitoring": {
+                "metrics": ["latency", "throughput", "error_rate", "saturation"],
+                "logging": "structured_centralized",
+                "tracing": "distributed",
+                "alerting": {
+                    "channels": ["email", "slack", "pagerduty"],
+                    "severity_levels": ["info", "warning", "error", "critical"],
+                    "escalation_policy": True
+                }
             },
-            "throughput": "1000 req/s",
-            "availability": "99.9%",
-            "error_rate": "< 1%"
-        }
-        
-        # Adjust based on requirements
-        if requirements["performance"] == "real-time":
-            targets["latency"] = {
-                "p50": "10ms",
-                "p95": "50ms",
-                "p99": "100ms"
+            "maintenance": {
+                "update_strategy": "rolling_updates",
+                "maintenance_windows": "off_peak_hours",
+                "database_migrations": "online_schema_change",
+                "dependency_updates": "automated_with_testing"
+            },
+            "incident_response": {
+                "runbooks": "automated",
+                "on_call_rotation": True,
+                "post_mortem_process": True,
+                "chaos_engineering": "monthly"
+            },
+            "cost_optimization": {
+                "resource_tagging": True,
+                "auto_scaling": True,
+                "spot_instances": "non_critical_workloads",
+                "reserved_capacity": "baseline_load"
             }
-            targets["throughput"] = "10000 req/s"
-        
-        elif requirements["performance"] == "high":
-            targets["latency"] = {
-                "p50": "50ms",
-                "p95": "200ms",
-                "p99": "500ms"
-            }
-            targets["throughput"] = "5000 req/s"
-        
-        if requirements["availability"] == "critical":
-            targets["availability"] = "99.99%"
-            targets["error_rate"] = "< 0.1%"
-        
-        return targets
+        }
     
-    async def _generate_architecture_diagram(self, system_design: SystemDesign) -> Dict[str, Any]:
-        """Generate architecture diagram specification."""
-        diagram = {
-            "type": "system_architecture",
-            "format": "mermaid",
-            "components": [],
-            "connections": [],
-            "layers": []
-        }
+    def _format_architecture_blueprint(self, blueprint: Dict[str, Any]) -> str:
+        """Format the architecture blueprint for output."""
+        output = "System Architecture Blueprint\n"
+        output += "=" * 50 + "\n\n"
         
-        # Add components to diagram
-        for component in system_design.components:
-            diagram["components"].append({
-                "id": component["name"].lower().replace(" ", "_"),
-                "label": component["name"],
-                "type": component["type"],
-                "layer": self._determine_layer(component["type"])
-            })
+        # System Architecture
+        arch = blueprint["system_architecture"]
+        output += f"Architecture Type: {arch['type']}\n"
+        output += f"Deployment Model: {arch['deployment_model']}\n\n"
         
-        # Define layers
-        diagram["layers"] = [
-            {"name": "Client Layer", "components": ["gateway", "api"]},
-            {"name": "Application Layer", "components": ["service", "function", "processor"]},
-            {"name": "Data Layer", "components": ["database", "cache", "storage"]},
-            {"name": "Infrastructure Layer", "components": ["infrastructure", "monitoring"]}
-        ]
+        output += "Components:\n"
+        for component in arch["components"]:
+            output += f"  - {component['name']} ({component['type']})\n"
+            output += f"    Description: {component['description']}\n"
+            output += f"    Interfaces: {', '.join(component['interfaces'])}\n"
+        output += "\n"
         
-        # Add connections based on typical patterns
-        # This is simplified - in real implementation would analyze actual dependencies
-        diagram["connections"] = [
-            {"from": "client", "to": "api_gateway", "label": "HTTPS"},
-            {"from": "api_gateway", "to": "agent_service", "label": "REST/gRPC"},
-            {"from": "agent_service", "to": "knowledge_service", "label": "Internal API"},
-            {"from": "agent_service", "to": "cache_layer", "label": "Cache"}
-        ]
+        # Integration Plan
+        output += "Integration Points:\n"
+        for interface in blueprint["integration_plan"]["interfaces"][:5]:  # Show first 5
+            output += f"  - {interface['from']} → {interface['to']}\n"
+            output += f"    Protocol: {interface['protocol']}, Pattern: {interface['pattern']}\n"
+        if len(blueprint["integration_plan"]["interfaces"]) > 5:
+            output += f"  ... and {len(blueprint['integration_plan']['interfaces']) - 5} more\n"
+        output += "\n"
         
-        return diagram
-    
-    async def _analyze_deployment_requirements(self, system_design: SystemDesign) -> Dict[str, Any]:
-        """Analyze deployment requirements from system design."""
-        requirements = {
-            "compute": [],
-            "storage": [],
-            "networking": [],
-            "security": [],
-            "dependencies": []
-        }
+        # Communication Patterns
+        output += "Communication Patterns:\n"
+        for pattern in blueprint["communication_patterns"]["patterns"]:
+            output += f"  - {pattern['name']} ({pattern['type']})\n"
+            output += f"    Use cases: {', '.join(pattern['use_cases'][:2])}\n"
+        output += "\n"
         
-        # Analyze compute needs
-        for component in system_design.components:
-            if component["type"] in ["service", "function", "processor"]:
-                requirements["compute"].append({
-                    "component": component["name"],
-                    "cpu": "2 vCPU" if component["scaling"] == "horizontal" else "4 vCPU",
-                    "memory": "4 GB" if component["scaling"] == "horizontal" else "8 GB",
-                    "instances": "3" if component["scaling"] == "horizontal" else "1"
-                })
+        # Scalability
+        scale = blueprint["scalability_design"]
+        output += f"Scalability Model: {scale['model']}\n"
+        for strategy in scale["strategies"]:
+            output += f"  - {strategy['type']}\n"
+            if strategy["type"] == "horizontal_scaling" and "auto_scaling" in strategy:
+                output += f"    Auto-scaling: {strategy['auto_scaling']['min_instances']}-{strategy['auto_scaling']['max_instances']} instances\n"
+        output += "\n"
         
-        # Storage requirements
-        storage_components = [c for c in system_design.components if c["type"] in ["database", "cache", "storage"]]
-        for component in storage_components:
-            requirements["storage"].append({
-                "component": component["name"],
-                "type": "SSD" if "cache" in component["type"] else "Standard",
-                "size": "100 GB" if system_design.scalability_strategy == "horizontal" else "50 GB",
-                "backup": "Daily"
-            })
+        # Fault Tolerance
+        ft = blueprint["fault_tolerance"]
+        output += f"Fault Tolerance Level: {ft['level']}\n"
+        output += "Mechanisms:\n"
+        for mechanism in ft["mechanisms"]:
+            output += f"  - {mechanism['type']}\n"
+        output += f"  - RTO: {ft['disaster_recovery']['recovery_time_objective']} minutes\n"
+        output += f"  - RPO: {ft['disaster_recovery']['recovery_point_objective']} minutes\n"
+        output += "\n"
         
-        # Networking
-        requirements["networking"] = [
-            "Load balancer (L7)",
-            "VPC with private subnets",
-            "NAT gateway for outbound traffic",
-            "CDN for static assets"
-        ]
+        # Security
+        security = blueprint["security_architecture"]
+        output += "Security Architecture:\n"
+        output += f"  - Authentication: {', '.join(security['authentication']['methods'])}\n"
+        output += f"  - Authorization: {security['authorization']['model']}\n"
+        output += f"  - Encryption: {security['encryption']['data_at_rest']['algorithm']}\n"
+        output += f"  - Compliance: {', '.join(security['compliance']['standards'])}\n"
+        output += "\n"
         
-        # Security requirements
-        requirements["security"] = system_design.security_layers
+        # Deployment Strategy
+        deploy = blueprint["deployment_strategy"]
+        output += "Deployment:\n"
+        output += f"  - Containerization: {deploy['containerization']['platform']}\n"
+        output += f"  - Orchestration: {deploy['containerization']['orchestration']}\n"
+        output += f"  - Strategy: {deploy['deployment_patterns']['strategy']}\n"
+        output += "\n"
         
-        return requirements
-    
-    async def _estimate_infrastructure_cost(self, system_design: SystemDesign) -> Dict[str, Any]:
-        """Estimate infrastructure costs."""
-        # Simplified cost estimation
-        costs = {
-            "monthly_estimate": 0,
-            "breakdown": {},
-            "assumptions": []
-        }
+        # Operational Considerations
+        ops = blueprint["operational_considerations"]
+        output += "Operations:\n"
+        output += f"  - Monitoring: {', '.join(ops['monitoring']['metrics'])}\n"
+        output += f"  - Maintenance: {ops['maintenance']['update_strategy']}\n"
+        output += f"  - Incident Response: Automated runbooks\n"
         
-        # Base costs by deployment model
-        base_costs = {
-            "Single region cloud": 500,
-            "Multi-zone cloud": 1000,
-            "Multi-region cloud": 3000,
-            "Hybrid (Cloud + Edge)": 2000
-        }
-        
-        costs["monthly_estimate"] = base_costs.get(system_design.deployment_model, 1000)
-        
-        # Add component costs
-        compute_cost = len([c for c in system_design.components if c["type"] in ["service", "function"]]) * 200
-        storage_cost = len([c for c in system_design.components if c["type"] in ["database", "storage"]]) * 150
-        
-        costs["breakdown"] = {
-            "compute": compute_cost,
-            "storage": storage_cost,
-            "networking": 100,
-            "monitoring": 50,
-            "backup": 50
-        }
-        
-        costs["monthly_estimate"] += sum(costs["breakdown"].values())
-        
-        costs["assumptions"] = [
-            "Costs based on typical cloud provider pricing",
-            "Assumes standard usage patterns",
-            "Does not include data transfer costs",
-            "Based on " + system_design.deployment_model
-        ]
-        
-        return costs
-    
-    async def _generate_recommendations(self, 
-                                      system_design: SystemDesign,
-                                      context: Any) -> List[str]:
-        """Generate architecture recommendations."""
-        recommendations = []
-        
-        # Pattern-specific recommendations
-        if system_design.architecture_pattern == ArchitecturePattern.MICROSERVICES.value:
-            recommendations.append(
-                "Implement service mesh for advanced traffic management and observability"
-            )
-            recommendations.append(
-                "Use distributed tracing to debug issues across services"
-            )
-        
-        elif system_design.architecture_pattern == ArchitecturePattern.SERVERLESS.value:
-            recommendations.append(
-                "Implement cold start optimization strategies"
-            )
-            recommendations.append(
-                "Use function composition for complex workflows"
-            )
-        
-        # Scalability recommendations
-        if system_design.scalability_strategy == ScalabilityStrategy.HORIZONTAL.value:
-            recommendations.append(
-                "Implement database sharding for data layer scalability"
-            )
-            recommendations.append(
-                "Use consistent hashing for load distribution"
-            )
-        
-        # Performance recommendations
-        if any("real-time" in str(t) for t in system_design.performance_targets.values()):
-            recommendations.append(
-                "Implement edge caching for global performance"
-            )
-            recommendations.append(
-                "Consider using WebSockets for real-time updates"
-            )
-        
-        # Security recommendations
-        if len(system_design.security_layers) > 7:
-            recommendations.append(
-                "Consider implementing a Security Operations Center (SOC)"
-            )
-            recommendations.append(
-                "Regular penetration testing and security audits"
-            )
-        
-        # Cost optimization
-        if system_design.deployment_model == "Multi-region cloud":
-            recommendations.append(
-                "Implement intelligent request routing to minimize cross-region traffic"
-            )
-            recommendations.append(
-                "Use reserved instances for predictable workloads"
-            )
-        
-        return recommendations
-    
-    def _determine_layer(self, component_type: str) -> str:
-        """Determine architectural layer for component type."""
-        layer_mapping = {
-            "gateway": "Client Layer",
-            "api": "Client Layer",
-            "service": "Application Layer",
-            "function": "Application Layer",
-            "processor": "Application Layer",
-            "database": "Data Layer",
-            "cache": "Data Layer",
-            "storage": "Data Layer",
-            "messaging": "Infrastructure Layer",
-            "infrastructure": "Infrastructure Layer",
-            "monitoring": "Infrastructure Layer"
-        }
-        
-        return layer_mapping.get(component_type, "Application Layer")
+        return output

@@ -7,12 +7,7 @@ with Google ADK's expected agent structure and root_agent pattern.
 """
 
 import os
-import sys
 from typing import Optional, Dict, Any, List, Callable
-from pathlib import Path
-
-# Add parent directory to path
-sys.path.append(str(Path(__file__).parent.parent))
 
 from google.adk.agents import Agent as ADKAgent
 from google.adk.sessions import InMemorySessionService as SessionService

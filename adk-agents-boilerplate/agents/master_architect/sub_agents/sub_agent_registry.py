@@ -6,6 +6,12 @@ from agents.master_architect.sub_agents.base_sub_agent import BaseSubAgent
 from agents.master_architect.sub_agents.domain_analyzer_v2 import DomainAnalyzerV2Agent as DomainAnalyzerAgent
 from agents.master_architect.sub_agents.ethics_guardian import EthicsGuardianAgent
 from agents.master_architect.sub_agents.module_selector import ModuleSelectorAgent
+from agents.master_architect.sub_agents.knowledge_engineer import KnowledgeEngineerAgent
+from agents.master_architect.sub_agents.system_architect import SystemArchitectAgent
+from agents.master_architect.sub_agents.pipeline_designer import PipelineDesignerAgent
+from agents.master_architect.sub_agents.output_designer import OutputDesignerAgent
+from agents.master_architect.sub_agents.simulation_validator import SimulationValidatorAgent
+from agents.master_architect.sub_agents.deployment_packager import DeploymentPackagerAgent
 
 logger = logging.getLogger(__name__)
 
@@ -27,37 +33,16 @@ class SubAgentRegistry:
             
         logger.info("Initializing Sub-Agent Registry...")
         
-        # Register core sub-agents
+        # Register all sub-agents with actual implementations
         self.register_agent("domain_analyzer", DomainAnalyzerAgent())
         self.register_agent("ethics_guardian", EthicsGuardianAgent())
         self.register_agent("module_selector", ModuleSelectorAgent())
-        
-        # Register placeholder agents for now
-        # These will be implemented next
-        self.register_agent("knowledge_engineer", self._create_placeholder_agent(
-            "knowledge_engineer",
-            "Configures domain knowledge and expertise requirements"
-        ))
-        self.register_agent("system_architect", self._create_placeholder_agent(
-            "system_architect", 
-            "Designs overall agent system architecture"
-        ))
-        self.register_agent("pipeline_designer", self._create_placeholder_agent(
-            "pipeline_designer",
-            "Designs agent workflow and decision logic"
-        ))
-        self.register_agent("output_designer", self._create_placeholder_agent(
-            "output_designer",
-            "Designs output formats and user interfaces"
-        ))
-        self.register_agent("simulation_validator", self._create_placeholder_agent(
-            "simulation_validator",
-            "Validates agent design through simulation"
-        ))
-        self.register_agent("deployment_packager", self._create_placeholder_agent(
-            "deployment_packager",
-            "Generates complete deployment packages"
-        ))
+        self.register_agent("knowledge_engineer", KnowledgeEngineerAgent())
+        self.register_agent("system_architect", SystemArchitectAgent())
+        self.register_agent("pipeline_designer", PipelineDesignerAgent())
+        self.register_agent("output_designer", OutputDesignerAgent())
+        self.register_agent("simulation_validator", SimulationValidatorAgent())
+        self.register_agent("deployment_packager", DeploymentPackagerAgent())
         
         self._initialized = True
         logger.info(f"Sub-Agent Registry initialized with {len(self._agents)} agents")

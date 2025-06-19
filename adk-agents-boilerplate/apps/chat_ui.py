@@ -6,7 +6,8 @@ import os
 import sys
 from pathlib import Path
 
-# Add parent directory to path
+# Add parent directory to path for standalone execution
+# This is acceptable for entry point scripts
 sys.path.append(str(Path(__file__).parent.parent))
 
 from common.a2a_client import A2AClient

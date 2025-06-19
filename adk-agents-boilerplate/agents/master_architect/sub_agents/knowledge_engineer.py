@@ -1,556 +1,402 @@
-"""Knowledge Engineer Sub-Agent for Master Architect v2.0
+"""Knowledge Engineer Sub-Agent for Master Architect V2.0"""
 
-This sub-agent specializes in configuring domain knowledge, expertise areas,
-regulatory requirements, and knowledge bases for AI agents.
-"""
-
-import logging
 from typing import Dict, Any, List, Optional
-from dataclasses import dataclass
-from enum import Enum
-
+import logging
 from agents.master_architect.sub_agents.base_sub_agent import BaseSubAgent
-from agents.master_architect.models import AgentDesignSpec
 
 logger = logging.getLogger(__name__)
 
 
-class KnowledgeDomain(str, Enum):
-    """Common knowledge domains."""
-    TECHNICAL = "technical"
-    MEDICAL = "medical"
-    LEGAL = "legal"
-    FINANCIAL = "financial"
-    CREATIVE = "creative"
-    EDUCATIONAL = "educational"
-    BUSINESS = "business"
-    SCIENTIFIC = "scientific"
-    CULTURAL = "cultural"
-    SOCIAL = "social"
-
-
-@dataclass
-class KnowledgeProfile:
-    """Profile of knowledge requirements."""
-    primary_domains: List[str]
-    specialized_areas: List[str]
-    regulatory_frameworks: List[str]
-    required_certifications: List[str]
-    knowledge_sources: List[str]
-    expertise_level: str  # novice, intermediate, expert, specialist
-    cultural_contexts: List[str]
-    industry_standards: List[str]
-    ethical_frameworks: List[str]
-    update_frequency: str  # real-time, daily, weekly, monthly
-
-
-class KnowledgeEngineer(BaseSubAgent):
+class KnowledgeEngineerAgent(BaseSubAgent):
     """
-    Configures comprehensive domain knowledge and expertise requirements
-    for AI agents, including regulatory compliance and specialized knowledge.
+    Knowledge Engineer sub-agent responsible for configuring domain knowledge,
+    expertise requirements, and knowledge bases for the designed agent.
     """
     
     def __init__(self):
         super().__init__(
             name="knowledge_engineer",
-            capabilities=[
-                "Domain expertise mapping",
-                "Regulatory compliance configuration",
-                "Knowledge base design",
-                "Certification requirement analysis",
-                "Cultural context integration",
-                "Industry standard compliance",
-                "Ethical framework selection",
-                "Knowledge update strategies"
-            ]
+            model="gemini-2.0-flash",
+            temperature=0.6,
+            max_tokens=2500
         )
-        
-        # Domain-specific knowledge patterns
-        self.domain_patterns = {
-            KnowledgeDomain.TECHNICAL: {
-                "areas": ["software engineering", "system architecture", "DevOps", "cloud computing"],
-                "standards": ["ISO 27001", "SOC 2", "GDPR", "OWASP"],
-                "sources": ["technical documentation", "API references", "best practices guides"]
-            },
-            KnowledgeDomain.MEDICAL: {
-                "areas": ["diagnostics", "treatment protocols", "drug interactions", "patient care"],
-                "standards": ["HIPAA", "FDA regulations", "clinical guidelines", "ICD-10"],
-                "sources": ["medical journals", "clinical databases", "research papers"]
-            },
-            KnowledgeDomain.LEGAL: {
-                "areas": ["contract law", "compliance", "litigation", "intellectual property"],
-                "standards": ["bar regulations", "court procedures", "legal precedents"],
-                "sources": ["case law", "statutes", "legal databases", "regulatory updates"]
-            },
-            KnowledgeDomain.FINANCIAL: {
-                "areas": ["investment analysis", "risk management", "accounting", "taxation"],
-                "standards": ["SEC regulations", "GAAP", "Basel III", "MiFID II"],
-                "sources": ["market data", "financial reports", "regulatory filings"]
-            },
-            KnowledgeDomain.CREATIVE: {
-                "areas": ["content strategy", "design principles", "storytelling", "brand development"],
-                "standards": ["brand guidelines", "content standards", "accessibility"],
-                "sources": ["trend reports", "creative portfolios", "industry publications"]
-            }
-        }
-        
-        # Regulatory framework mappings
-        self.regulatory_mappings = {
-            "healthcare": ["HIPAA", "FDA", "EMA", "clinical trial regulations"],
-            "finance": ["SEC", "FINRA", "PCI DSS", "anti-money laundering"],
-            "data_privacy": ["GDPR", "CCPA", "PIPEDA", "data protection acts"],
-            "ai_ethics": ["EU AI Act", "algorithmic accountability", "bias prevention"],
-            "education": ["FERPA", "COPPA", "accessibility standards"],
-            "government": ["FedRAMP", "security clearance requirements", "FOIA"]
-        }
     
-    async def process(self, context: Any, goal: str) -> Dict[str, Any]:
+    def get_description(self) -> str:
+        return """Configures domain knowledge, expertise requirements, and knowledge bases.
+        Specializes in:
+        - Domain expertise analysis
+        - Knowledge base design
+        - Information architecture
+        - Contextual understanding requirements
+        - Fact verification capabilities
+        - Learning and adaptation strategies"""
+    
+    def get_instruction(self) -> str:
+        return """You are a Knowledge Engineering specialist focused on designing the knowledge architecture for AI agents.
+
+Your responsibilities include:
+1. Analyzing domain knowledge requirements
+2. Designing knowledge representation structures
+3. Configuring information retrieval strategies
+4. Setting up fact verification mechanisms
+5. Establishing learning and adaptation capabilities
+6. Creating contextual understanding frameworks
+
+When designing knowledge systems:
+- Identify core domain concepts and relationships
+- Structure knowledge for efficient retrieval
+- Plan for knowledge updates and maintenance
+- Consider accuracy and verification needs
+- Design for scalability and extensibility
+- Balance comprehensiveness with performance
+
+Always provide clear knowledge architectures that enable agents to operate effectively in their domains."""
+    
+    async def process(self, 
+                     context: Dict[str, Any], 
+                     user_input: str,
+                     **kwargs) -> Dict[str, Any]:
         """
-        Process knowledge engineering requirements.
-        
-        Args:
-            context: Planning context with discovered requirements
-            goal: Specific knowledge configuration goal
-            
-        Returns:
-            Knowledge configuration and recommendations
+        Process knowledge engineering requirements for the agent.
         """
-        logger.info(f"Knowledge engineering for: {goal}")
+        # Extract relevant context
+        domain = self.extract_from_context(context, 'domain', 'general')
+        requirements = self.extract_from_context(context, 'requirements', {})
+        capabilities = self.extract_from_context(context, 'capabilities', [])
         
-        # Extract domain from context
-        domain = self._extract_domain(context, goal)
-        
-        # Analyze knowledge requirements
-        knowledge_profile = await self._analyze_knowledge_requirements(
-            domain, context, goal
+        # Design knowledge architecture
+        knowledge_architecture = await self._design_knowledge_architecture(
+            domain, requirements, capabilities
         )
         
-        # Configure knowledge bases
-        knowledge_config = await self._configure_knowledge_bases(
-            knowledge_profile, context
+        # Configure expertise requirements
+        expertise_config = await self._configure_expertise(
+            domain, requirements
         )
         
-        # Add regulatory compliance
-        compliance_config = await self._configure_compliance(
-            knowledge_profile, context
+        # Design information retrieval strategy
+        retrieval_strategy = await self._design_retrieval_strategy(
+            domain, capabilities
         )
         
-        # Generate specialized knowledge areas
-        specialized_knowledge = await self._generate_specialized_knowledge(
-            knowledge_profile, context
+        # Set up verification mechanisms
+        verification_config = await self._configure_verification(
+            domain, requirements
         )
         
-        # Create knowledge update strategy
-        update_strategy = await self._create_update_strategy(
-            knowledge_profile, context
+        # Create learning framework
+        learning_framework = await self._design_learning_framework(
+            domain, capabilities
         )
         
-        return {
-            "knowledge_profile": knowledge_profile,
-            "knowledge_config": knowledge_config,
-            "compliance_config": compliance_config,
-            "specialized_knowledge": specialized_knowledge,
-            "update_strategy": update_strategy,
-            "recommendations": await self._generate_recommendations(
-                knowledge_profile, context
+        # Compile knowledge engineering plan
+        knowledge_plan = {
+            "knowledge_architecture": knowledge_architecture,
+            "expertise_requirements": expertise_config,
+            "retrieval_strategy": retrieval_strategy,
+            "verification_mechanisms": verification_config,
+            "learning_framework": learning_framework,
+            "implementation_notes": self._generate_implementation_notes(
+                knowledge_architecture, expertise_config
             )
         }
-    
-    def _extract_domain(self, context: Any, goal: str) -> str:
-        """Extract primary domain from context and goal."""
-        # Check context for explicit domain
-        if hasattr(context, 'design_spec') and context.design_spec.domain:
-            return context.design_spec.domain
         
-        # Analyze goal for domain indicators
-        goal_lower = goal.lower()
-        for domain in KnowledgeDomain:
-            if domain.value in goal_lower:
-                return domain.value
-        
-        # Check for domain keywords
-        domain_keywords = {
-            "medical": ["health", "patient", "clinical", "diagnosis"],
-            "legal": ["law", "contract", "compliance", "litigation"],
-            "financial": ["investment", "trading", "banking", "accounting"],
-            "technical": ["software", "code", "system", "infrastructure"],
-            "creative": ["content", "design", "marketing", "brand"]
-        }
-        
-        for domain, keywords in domain_keywords.items():
-            if any(keyword in goal_lower for keyword in keywords):
-                return domain
-        
-        return "general"
-    
-    async def _analyze_knowledge_requirements(self, 
-                                            domain: str,
-                                            context: Any,
-                                            goal: str) -> KnowledgeProfile:
-        """Analyze and determine knowledge requirements."""
-        profile = KnowledgeProfile(
-            primary_domains=[domain],
-            specialized_areas=[],
-            regulatory_frameworks=[],
-            required_certifications=[],
-            knowledge_sources=[],
-            expertise_level="intermediate",
-            cultural_contexts=[],
-            industry_standards=[],
-            ethical_frameworks=[],
-            update_frequency="daily"
+        return self.format_response(
+            content=self._format_knowledge_plan(knowledge_plan),
+            metadata={
+                "domain": domain,
+                "knowledge_components": len(knowledge_architecture.get("components", [])),
+                "expertise_areas": len(expertise_config.get("areas", [])),
+                "verification_methods": len(verification_config.get("methods", []))
+            }
         )
-        
-        # Add domain-specific knowledge
-        if domain in [d.value for d in KnowledgeDomain]:
-            domain_info = self.domain_patterns.get(KnowledgeDomain(domain), {})
-            profile.specialized_areas.extend(domain_info.get("areas", []))
-            profile.industry_standards.extend(domain_info.get("standards", []))
-            profile.knowledge_sources.extend(domain_info.get("sources", []))
-        
-        # Analyze for regulatory requirements
-        if "compliance" in goal.lower() or "regulatory" in goal.lower():
-            profile.regulatory_frameworks.extend(self._find_regulations(domain, goal))
-        
-        # Determine expertise level
-        if any(term in goal.lower() for term in ["expert", "advanced", "specialist"]):
-            profile.expertise_level = "expert"
-        elif any(term in goal.lower() for term in ["senior", "professional"]):
-            profile.expertise_level = "specialist"
-        
-        # Add cultural contexts if mentioned
-        if hasattr(context, 'discovered_requirements'):
-            cultural = context.discovered_requirements.get('cultural_elements', [])
-            profile.cultural_contexts.extend(cultural)
-        
-        # Add ethical frameworks
-        if any(term in goal.lower() for term in ["ethical", "responsible", "fair"]):
-            profile.ethical_frameworks.extend([
-                "AI ethics principles",
-                "fairness and bias prevention",
-                "transparency requirements"
-            ])
-        
-        # Determine update frequency
-        if any(term in goal.lower() for term in ["real-time", "live", "immediate"]):
-            profile.update_frequency = "real-time"
-        elif any(term in goal.lower() for term in ["current", "latest", "up-to-date"]):
-            profile.update_frequency = "daily"
-        
-        return profile
     
-    async def _configure_knowledge_bases(self,
-                                       profile: KnowledgeProfile,
-                                       context: Any) -> Dict[str, Any]:
-        """Configure knowledge base requirements."""
-        config = {
-            "primary_knowledge_bases": [],
-            "specialized_databases": [],
-            "reference_materials": [],
-            "training_data_requirements": [],
-            "knowledge_graph_structure": {},
-            "indexing_strategy": "semantic"
-        }
+    async def _design_knowledge_architecture(self, 
+                                           domain: str,
+                                           requirements: Dict[str, Any],
+                                           capabilities: List[str]) -> Dict[str, Any]:
+        """Design the knowledge architecture for the agent."""
         
-        # Add domain-specific knowledge bases
-        domain_knowledge_bases = {
-            "technical": [
-                "Technical documentation repository",
-                "Stack Overflow integration",
-                "GitHub code examples",
-                "API documentation index"
-            ],
-            "medical": [
-                "Medical literature database",
-                "Drug interaction database",
-                "Clinical guidelines repository",
-                "Patient care protocols"
-            ],
-            "legal": [
-                "Case law database",
-                "Statutory repository",
-                "Legal precedent index",
-                "Regulatory update feed"
-            ],
-            "financial": [
-                "Market data feeds",
-                "Financial statement database",
-                "Economic indicators repository",
-                "Regulatory filing index"
-            ]
-        }
+        # Analyze domain for knowledge needs
+        knowledge_components = []
         
-        for domain in profile.primary_domains:
-            if domain in domain_knowledge_bases:
-                config["primary_knowledge_bases"].extend(
-                    domain_knowledge_bases[domain]
-                )
-        
-        # Add specialized databases
-        if profile.specialized_areas:
-            config["specialized_databases"] = [
-                f"{area} specialist database" 
-                for area in profile.specialized_areas[:3]
-            ]
-        
-        # Configure knowledge graph if complex
-        if len(profile.specialized_areas) > 5:
-            config["knowledge_graph_structure"] = {
-                "nodes": ["concepts", "entities", "relationships", "rules"],
-                "edges": ["hierarchical", "associative", "causal", "temporal"],
-                "indexing": "multi-dimensional"
-            }
-        
-        return config
-    
-    async def _configure_compliance(self,
-                                  profile: KnowledgeProfile,
-                                  context: Any) -> Dict[str, Any]:
-        """Configure compliance and regulatory requirements."""
-        config = {
-            "regulatory_frameworks": profile.regulatory_frameworks,
-            "compliance_checks": [],
-            "audit_requirements": [],
-            "data_governance": {},
-            "reporting_requirements": []
-        }
-        
-        # Add framework-specific compliance
-        for framework in profile.regulatory_frameworks:
-            if framework == "GDPR":
-                config["compliance_checks"].extend([
-                    "Data minimization check",
-                    "Consent verification",
-                    "Right to erasure compliance"
-                ])
-                config["data_governance"]["privacy_by_design"] = True
-            
-            elif framework == "HIPAA":
-                config["compliance_checks"].extend([
-                    "PHI protection verification",
-                    "Access control audit",
-                    "Encryption compliance"
-                ])
-                config["audit_requirements"].append("HIPAA audit trail")
-            
-            elif framework == "SEC":
-                config["compliance_checks"].extend([
-                    "Disclosure requirement check",
-                    "Insider trading prevention",
-                    "Market manipulation detection"
-                ])
-                config["reporting_requirements"].append("SEC filing compliance")
-        
-        # Add general compliance features
-        if profile.regulatory_frameworks:
-            config["data_governance"].update({
-                "retention_policies": "framework-compliant",
-                "access_controls": "role-based",
-                "audit_logging": "comprehensive"
-            })
-        
-        return config
-    
-    async def _generate_specialized_knowledge(self,
-                                            profile: KnowledgeProfile,
-                                            context: Any) -> Dict[str, Any]:
-        """Generate specialized knowledge configuration."""
-        specialized = {
-            "domain_expertise": {},
-            "technical_knowledge": {},
-            "procedural_knowledge": {},
-            "contextual_knowledge": {},
-            "tacit_knowledge": []
-        }
-        
-        # Domain expertise
-        for area in profile.specialized_areas:
-            specialized["domain_expertise"][area] = {
-                "depth": profile.expertise_level,
-                "scope": "comprehensive",
-                "update_cycle": profile.update_frequency
-            }
-        
-        # Technical knowledge based on standards
-        if profile.industry_standards:
-            specialized["technical_knowledge"] = {
-                standard: {
-                    "version": "latest",
-                    "compliance_level": "full",
-                    "monitoring": "automated"
-                }
-                for standard in profile.industry_standards[:5]
-            }
+        # Core domain knowledge
+        knowledge_components.append({
+            "type": "core_domain",
+            "description": f"Essential {domain} knowledge and concepts",
+            "sources": ["training_data", "domain_documents", "expert_input"],
+            "update_frequency": "periodic",
+            "priority": "high"
+        })
         
         # Procedural knowledge
-        if profile.expertise_level in ["expert", "specialist"]:
-            specialized["procedural_knowledge"] = {
-                "best_practices": f"{profile.primary_domains[0]} best practices",
-                "methodologies": f"Industry-standard {profile.primary_domains[0]} methodologies",
-                "workflows": "Optimized professional workflows"
-            }
+        if any(cap in str(capabilities) for cap in ["process", "workflow", "method"]):
+            knowledge_components.append({
+                "type": "procedural",
+                "description": "Step-by-step processes and methodologies",
+                "sources": ["best_practices", "documented_procedures"],
+                "update_frequency": "on_change",
+                "priority": "high"
+            })
+        
+        # Factual knowledge
+        if any(cap in str(capabilities) for cap in ["data", "facts", "information"]):
+            knowledge_components.append({
+                "type": "factual",
+                "description": "Facts, data points, and reference information",
+                "sources": ["databases", "apis", "knowledge_bases"],
+                "update_frequency": "real_time",
+                "priority": "medium"
+            })
         
         # Contextual knowledge
-        if profile.cultural_contexts:
-            specialized["contextual_knowledge"] = {
-                "cultural_awareness": profile.cultural_contexts,
-                "regional_variations": "Supported",
-                "localization": "Context-aware"
-            }
+        knowledge_components.append({
+            "type": "contextual",
+            "description": "Context-specific knowledge and adaptations",
+            "sources": ["user_interactions", "feedback_loops"],
+            "update_frequency": "continuous",
+            "priority": "medium"
+        })
         
-        # Tacit knowledge for expert level
-        if profile.expertise_level == "expert":
-            specialized["tacit_knowledge"] = [
-                "Pattern recognition from experience",
-                "Intuitive problem-solving approaches",
-                "Unwritten industry knowledge",
-                "Professional judgment heuristics"
-            ]
-        
-        return specialized
+        return {
+            "components": knowledge_components,
+            "structure": "hierarchical_graph",
+            "indexing": "semantic_embedding",
+            "storage": "vector_database",
+            "relationships": self._define_knowledge_relationships(knowledge_components)
+        }
     
-    async def _create_update_strategy(self,
-                                    profile: KnowledgeProfile,
-                                    context: Any) -> Dict[str, Any]:
-        """Create knowledge update and maintenance strategy."""
-        strategy = {
-            "update_frequency": profile.update_frequency,
-            "update_sources": [],
-            "validation_process": {},
-            "version_control": {},
-            "quality_assurance": {}
-        }
+    async def _configure_expertise(self, 
+                                 domain: str,
+                                 requirements: Dict[str, Any]) -> Dict[str, Any]:
+        """Configure expertise requirements for the agent."""
         
-        # Configure update sources
-        update_source_mapping = {
-            "real-time": [
-                "Live data feeds",
-                "Streaming APIs",
-                "WebSocket connections",
-                "Event-driven updates"
+        expertise_areas = []
+        
+        # Primary domain expertise
+        expertise_areas.append({
+            "area": f"{domain}_fundamentals",
+            "level": "expert",
+            "components": [
+                "theoretical_knowledge",
+                "practical_application",
+                "edge_case_handling"
             ],
-            "daily": [
-                "Daily digest services",
-                "Scheduled API pulls",
-                "News aggregation",
-                "Database synchronization"
-            ],
-            "weekly": [
-                "Weekly reports",
-                "Batch updates",
-                "Curated content reviews"
-            ]
-        }
+            "validation": "competency_testing"
+        })
         
-        strategy["update_sources"] = update_source_mapping.get(
-            profile.update_frequency, 
-            ["Manual updates"]
-        )
+        # Add specialized expertise based on requirements
+        if requirements.get("technical_depth"):
+            expertise_areas.append({
+                "area": "technical_specialization",
+                "level": "advanced",
+                "components": [
+                    "advanced_techniques",
+                    "optimization_strategies",
+                    "performance_tuning"
+                ],
+                "validation": "technical_assessment"
+            })
         
-        # Validation process
-        strategy["validation_process"] = {
-            "automated_checks": [
-                "Source verification",
-                "Fact checking",
-                "Consistency validation"
-            ],
-            "manual_review": profile.expertise_level == "expert",
-            "peer_validation": len(profile.regulatory_frameworks) > 0
-        }
+        if requirements.get("user_interaction"):
+            expertise_areas.append({
+                "area": "communication_expertise",
+                "level": "proficient",
+                "components": [
+                    "explanation_generation",
+                    "complexity_adaptation",
+                    "user_guidance"
+                ],
+                "validation": "interaction_quality"
+            })
         
-        # Version control for knowledge
-        strategy["version_control"] = {
-            "versioning_scheme": "semantic",
-            "change_tracking": "comprehensive",
-            "rollback_capability": True,
-            "audit_trail": len(profile.regulatory_frameworks) > 0
-        }
-        
-        # Quality assurance
-        strategy["quality_assurance"] = {
-            "accuracy_threshold": 0.95 if profile.expertise_level == "expert" else 0.9,
-            "completeness_checks": True,
-            "bias_detection": True,
+        return {
+            "areas": expertise_areas,
+            "minimum_coverage": 0.85,
+            "assessment_method": "multi_dimensional_evaluation",
             "continuous_improvement": True
         }
-        
-        return strategy
     
-    async def _generate_recommendations(self,
-                                      profile: KnowledgeProfile,
-                                      context: Any) -> List[str]:
-        """Generate knowledge engineering recommendations."""
-        recommendations = []
+    async def _design_retrieval_strategy(self,
+                                       domain: str,
+                                       capabilities: List[str]) -> Dict[str, Any]:
+        """Design information retrieval strategy."""
         
-        # Expertise level recommendations
-        if profile.expertise_level == "expert":
-            recommendations.append(
-                "Consider implementing peer review processes for knowledge validation"
-            )
-            recommendations.append(
-                "Enable advanced reasoning capabilities for nuanced decision-making"
-            )
-        
-        # Regulatory recommendations
-        if len(profile.regulatory_frameworks) > 2:
-            recommendations.append(
-                "Implement automated compliance monitoring across all frameworks"
-            )
-            recommendations.append(
-                "Consider a dedicated compliance officer role or module"
-            )
-        
-        # Knowledge source recommendations
-        if len(profile.knowledge_sources) < 3:
-            recommendations.append(
-                "Expand knowledge sources for more comprehensive coverage"
-            )
-        
-        # Update frequency recommendations
-        if profile.update_frequency == "real-time" and len(profile.specialized_areas) > 5:
-            recommendations.append(
-                "Consider implementing intelligent caching for performance optimization"
-            )
-        
-        # Cultural context recommendations
-        if profile.cultural_contexts:
-            recommendations.append(
-                "Implement cultural sensitivity training in the knowledge base"
-            )
-        
-        # Ethical framework recommendations
-        if not profile.ethical_frameworks and profile.primary_domains[0] in ["medical", "legal", "financial"]:
-            recommendations.append(
-                "Add ethical decision-making frameworks for sensitive domain"
-            )
-        
-        return recommendations
+        return {
+            "primary_method": "semantic_search",
+            "fallback_methods": ["keyword_search", "structured_query"],
+            "indexing_strategy": {
+                "type": "hybrid",
+                "components": ["dense_vectors", "sparse_vectors", "metadata"]
+            },
+            "retrieval_optimization": {
+                "caching": True,
+                "pre_computation": True,
+                "dynamic_ranking": True
+            },
+            "context_window_management": {
+                "strategy": "sliding_window",
+                "prioritization": "relevance_based",
+                "compression": "summary_extraction"
+            }
+        }
     
-    def _find_regulations(self, domain: str, goal: str) -> List[str]:
-        """Find applicable regulations based on domain and goal."""
-        regulations = []
+    async def _configure_verification(self,
+                                    domain: str,
+                                    requirements: Dict[str, Any]) -> Dict[str, Any]:
+        """Configure fact and knowledge verification mechanisms."""
         
-        # Check domain-specific regulations
-        for reg_domain, reg_list in self.regulatory_mappings.items():
-            if reg_domain in domain or reg_domain in goal.lower():
-                regulations.extend(reg_list)
+        verification_methods = []
         
-        # Check for specific regulation mentions
-        known_regulations = [
-            "GDPR", "HIPAA", "SEC", "FDA", "CCPA", "SOC 2", 
-            "ISO 27001", "PCI DSS", "FERPA", "COPPA"
-        ]
+        # Cross-reference verification
+        verification_methods.append({
+            "method": "cross_reference",
+            "description": "Verify facts against multiple sources",
+            "confidence_threshold": 0.8,
+            "sources_required": 3
+        })
         
-        for reg in known_regulations:
-            if reg.lower() in goal.lower():
-                regulations.append(reg)
+        # Consistency checking
+        verification_methods.append({
+            "method": "consistency_check",
+            "description": "Ensure logical consistency of information",
+            "rules": ["temporal_consistency", "logical_coherence", "domain_constraints"]
+        })
         
-        # Remove duplicates while preserving order
-        seen = set()
-        unique_regulations = []
-        for reg in regulations:
-            if reg not in seen:
-                seen.add(reg)
-                unique_regulations.append(reg)
+        # Expert validation (if required)
+        if requirements.get("high_accuracy"):
+            verification_methods.append({
+                "method": "expert_validation",
+                "description": "Validate critical information with domain experts",
+                "trigger": "high_impact_decisions",
+                "escalation_path": "human_review"
+            })
         
-        return unique_regulations[:5]  # Limit to top 5
+        return {
+            "methods": verification_methods,
+            "verification_policy": "multi_level",
+            "confidence_scoring": True,
+            "audit_trail": True
+        }
+    
+    async def _design_learning_framework(self,
+                                       domain: str,
+                                       capabilities: List[str]) -> Dict[str, Any]:
+        """Design continuous learning framework."""
+        
+        return {
+            "learning_strategies": [
+                {
+                    "type": "feedback_learning",
+                    "description": "Learn from user feedback and corrections",
+                    "mechanism": "reinforcement_learning",
+                    "update_frequency": "real_time"
+                },
+                {
+                    "type": "pattern_recognition",
+                    "description": "Identify and learn new patterns in domain",
+                    "mechanism": "unsupervised_learning",
+                    "update_frequency": "batch"
+                },
+                {
+                    "type": "knowledge_expansion",
+                    "description": "Expand knowledge base with new information",
+                    "mechanism": "incremental_learning",
+                    "update_frequency": "periodic"
+                }
+            ],
+            "adaptation_triggers": [
+                "performance_degradation",
+                "new_domain_concepts",
+                "user_preference_changes"
+            ],
+            "validation_before_integration": True,
+            "rollback_capability": True
+        }
+    
+    def _define_knowledge_relationships(self, 
+                                      components: List[Dict[str, Any]]) -> List[Dict[str, str]]:
+        """Define relationships between knowledge components."""
+        relationships = []
+        
+        # Create relationships between components
+        for i, comp1 in enumerate(components):
+            for j, comp2 in enumerate(components):
+                if i < j:  # Avoid duplicates
+                    if comp1["type"] == "core_domain" and comp2["type"] == "procedural":
+                        relationships.append({
+                            "from": comp1["type"],
+                            "to": comp2["type"],
+                            "relationship": "informs"
+                        })
+                    elif comp1["type"] == "factual" and comp2["type"] == "contextual":
+                        relationships.append({
+                            "from": comp1["type"],
+                            "to": comp2["type"],
+                            "relationship": "contextualizes"
+                        })
+        
+        return relationships
+    
+    def _generate_implementation_notes(self,
+                                     architecture: Dict[str, Any],
+                                     expertise: Dict[str, Any]) -> List[str]:
+        """Generate implementation notes for the knowledge system."""
+        notes = []
+        
+        # Architecture notes
+        if architecture.get("storage") == "vector_database":
+            notes.append("Implement vector database with appropriate embedding model")
+        
+        # Expertise notes
+        if expertise.get("continuous_improvement"):
+            notes.append("Set up continuous learning pipeline with feedback loops")
+        
+        # General notes
+        notes.extend([
+            "Ensure knowledge base is initialized before agent activation",
+            "Implement fallback mechanisms for knowledge gaps",
+            "Monitor knowledge system performance and accuracy"
+        ])
+        
+        return notes
+    
+    def _format_knowledge_plan(self, plan: Dict[str, Any]) -> str:
+        """Format the knowledge engineering plan for output."""
+        output = "Knowledge Engineering Plan\n"
+        output += "=" * 50 + "\n\n"
+        
+        # Knowledge Architecture
+        output += "Knowledge Architecture:\n"
+        for component in plan["knowledge_architecture"]["components"]:
+            output += f"  - {component['type']}: {component['description']}\n"
+        output += f"  Storage: {plan['knowledge_architecture']['storage']}\n\n"
+        
+        # Expertise Requirements
+        output += "Expertise Requirements:\n"
+        for area in plan["expertise_requirements"]["areas"]:
+            output += f"  - {area['area']} (Level: {area['level']})\n"
+        output += "\n"
+        
+        # Retrieval Strategy
+        output += f"Retrieval Strategy: {plan['retrieval_strategy']['primary_method']}\n"
+        output += f"Indexing: {plan['retrieval_strategy']['indexing_strategy']['type']}\n\n"
+        
+        # Verification
+        output += "Verification Mechanisms:\n"
+        for method in plan["verification_mechanisms"]["methods"]:
+            output += f"  - {method['method']}: {method['description']}\n"
+        output += "\n"
+        
+        # Learning Framework
+        output += "Learning Framework:\n"
+        for strategy in plan["learning_framework"]["learning_strategies"]:
+            output += f"  - {strategy['type']}: {strategy['description']}\n"
+        output += "\n"
+        
+        # Implementation Notes
+        output += "Implementation Notes:\n"
+        for note in plan["implementation_notes"]:
+            output += f"  • {note}\n"
+        
+        return output

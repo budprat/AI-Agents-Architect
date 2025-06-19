@@ -5,20 +5,12 @@ Inherits from BaseAgent for consistency with the codebase architecture.
 """
 
 import os
-import sys
-from pathlib import Path
 from typing import Dict, Any, List, Callable
 import random
 from datetime import datetime, timedelta
 
-# Add parent directories to path
-sys.path.append(str(Path(__file__).parent.parent.parent))
-
-from agents.base_agent import BaseAgent
-from dotenv import load_dotenv
-
-# Load environment variables
-load_dotenv()
+from ..base_agent import BaseAgent
+from config import settings
 
 
 class WeatherAgent(BaseAgent):
@@ -38,7 +30,7 @@ class WeatherAgent(BaseAgent):
         super().__init__(
             name="weather",
             description="Advanced weather agent with forecasts, alerts, air quality, comparisons, and activity recommendations",
-            model=os.getenv("DEFAULT_MODEL", "gemini-1.5-flash-latest"),
+            model=settings.agent.model,
             tools=tools
         )
     
