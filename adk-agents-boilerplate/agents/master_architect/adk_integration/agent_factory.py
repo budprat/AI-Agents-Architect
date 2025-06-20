@@ -1,277 +1,297 @@
-"""ADK Agent Factory for Master Architect V2.0 Enhanced.
+"""ADK Agent Factory V2 - Simplified and aligned with Google ADK patterns.
 
-Creates Google ADK agents from universal agent definitions.
+This module creates ADK agents directly using native constructors.
 """
 
-from typing import Dict, List, Any, Optional
 import logging
-from datetime import datetime
+from typing import List, Dict, Any, Optional, Union
 
-# ADK imports (will be actual ADK imports in production)
-try:
-    from google.generativeai import genai
-    from common.adk_compatibility import (
-        LlmAgent, SequentialAgent, Tool, AgentConfig,
-        create_llm_agent, create_sequential_agent
-    )
-    ADK_AVAILABLE = True
-except ImportError:
-    ADK_AVAILABLE = False
-    logger = logging.getLogger(__name__)
-    logger.warning("ADK not available, using mock implementations")
-    
-    # Mock classes for development
-    class LlmAgent:
-        def __init__(self, name, model, system_instruction, tools=None):
-            self.name = name
-            self.model = model
-            self.system_instruction = system_instruction
-            self.tools = tools or []
-    
-    class SequentialAgent:
-        def __init__(self, name, sub_agents):
-            self.name = name
-            self.sub_agents = sub_agents
-
-from ..routing.agent_definitions import AgentDefinition, UNIVERSAL_24_AGENTS
-from .tool_mappings import ToolRegistry
+from .adk_imports import (
+    Agent, SequentialAgent, ParallelAgent, LoopAgent,
+    ADK_AVAILABLE, check_adk_availability
+)
+from .model_constants import DEFAULT_MODEL, get_model_for_complexity
+from .tool_functions import get_tool_function, TOOL_FUNCTIONS
+from ..routing.agent_definitions_v2 import (
+    AgentDefinition, UNIVERSAL_24_AGENTS, get_agent_by_id
+)
 
 logger = logging.getLogger(__name__)
 
 
 class ADKAgentFactory:
-    """Factory for creating Google ADK agents from definitions."""
+    """Factory for creating ADK agents from definitions."""
     
-    def __init__(self, project_id: str = "master-architect-v2", 
-                 region: str = "us-central1"):
-        self.project_id = project_id
-        self.region = region
-        self.tool_registry = ToolRegistry()
-        self.created_agents = {}
-        self.creation_history = []
-        
-        # Default model configuration
-        self.default_model = "gemini-2.0-flash-latest"
-        self.default_temperature = 0.7
-        
-        # DSPy optimization placeholder
-        self.dspy_enabled = False
-        self.dspy_optimizer = None
-        
-        logger.info(f"ADKAgentFactory initialized for project: {project_id}")
+    def __init__(self):
+        """Initialize the factory."""
+        self.tool_registry = TOOL_FUNCTIONS
+        self._agent_cache = {}
+        logger.info(f"ADKAgentFactory initialized. ADK Available: {ADK_AVAILABLE}")
     
-    async def create_agent(self, agent_def: AgentDefinition, 
-                          config: Optional[Dict[str, Any]] = None) -> Any:
-        """
-        Create ADK agent from definition.
+    async def create_agent(self, agent_def: Union[AgentDefinition, int]) -> Agent:
+        """Create an ADK agent from definition.
         
         Args:
-            agent_def: Agent definition
-            config: Optional configuration overrides
+            agent_def: AgentDefinition object or agent ID
             
         Returns:
-            Created ADK agent instance
+            ADK Agent instance
         """
-        logger.info(f"Creating agent: {agent_def.name} (ID: {agent_def.id})")
+        # Handle agent ID input
+        if isinstance(agent_def, int):
+            agent_def = get_agent_by_id(agent_def)
+            if not agent_def:
+                raise ValueError(f"Agent with ID {agent_def} not found")
         
-        # Merge configurations
-        agent_config = self._merge_config(agent_def, config)
+        # Check cache
+        cache_key = f"{agent_def.id}_{agent_def.name}"
+        if cache_key in self._agent_cache:
+            logger.debug(f"Returning cached agent: {agent_def.name}")
+            return self._agent_cache[cache_key]
         
-        # Create based on type
-        if agent_def.adk_type == "LlmAgent":
-            agent = await self._create_llm_agent(agent_def, agent_config)
-        elif agent_def.adk_type == "SequentialAgent":
-            agent = await self._create_sequential_agent(agent_def, agent_config)
+        # Get tool functions
+        tools = []
+        for tool_name in agent_def.tools:
+            tool_func = get_tool_function(tool_name)
+            if tool_func:
+                tools.append(tool_func)
+            else:
+                logger.warning(f"Tool '{tool_name}' not found for agent {agent_def.name}")
+        
+        # Handle sub-agents for orchestration types
+        sub_agents = []
+        if agent_def.sub_agents:
+            # Temporarily disable cache for sub-agents to avoid parent conflicts
+            original_cache = self._agent_cache.copy()
+            self._agent_cache.clear()
+            
+            for sub_id in agent_def.sub_agents:
+                sub_agent_def = get_agent_by_id(sub_id)
+                if sub_agent_def:
+                    sub_agent = await self.create_agent(sub_agent_def)
+                    sub_agents.append(sub_agent)
+                else:
+                    logger.warning(f"Sub-agent with ID {sub_id} not found")
+            
+            # Restore cache
+            self._agent_cache = original_cache
+        
+        # Create appropriate agent type
+        # ADK requires agent names to be valid identifiers (letters, digits, underscores only)
+        agent_name = agent_def.name.lower().replace(" ", "_")
+        # Replace any non-alphanumeric characters with underscores
+        import re
+        agent_name = re.sub(r'[^a-zA-Z0-9_]', '_', agent_name)
+        # Ensure it starts with a letter or underscore
+        if agent_name and agent_name[0].isdigit():
+            agent_name = "_" + agent_name
+        
+        if agent_def.agent_type == "Agent":
+            # Standard LLM agent
+            # Create agent with proper ADK constructor pattern
+            agent = Agent(
+                name=agent_name,
+                model=agent_def.model or DEFAULT_MODEL,
+                instruction=agent_def.instruction,
+                description=agent_def.description,
+                tools=tools,
+                sub_agents=sub_agents if sub_agents else [],  # ADK expects list, not None
+            )
+            
+            # Note: output_key may not be a standard ADK parameter
+            if agent_def.output_key and hasattr(agent, 'output_key'):
+                agent.output_key = agent_def.output_key
+            
+        elif agent_def.agent_type == "SequentialAgent":
+            # Sequential execution agent
+            if not sub_agents:
+                # If no sub-agents, create as regular agent with tools
+                agent = Agent(
+                    name=agent_name,
+                    model=agent_def.model or DEFAULT_MODEL,
+                    instruction=agent_def.instruction,
+                    description=agent_def.description,
+                    tools=tools,
+                    output_key=agent_def.output_key
+                )
+            else:
+                agent = SequentialAgent(
+                    name=agent_name,
+                    sub_agents=sub_agents,
+                    description=agent_def.description
+                )
+                
+        elif agent_def.agent_type == "ParallelAgent":
+            # Parallel execution agent
+            if not sub_agents:
+                logger.warning(f"ParallelAgent {agent_def.name} has no sub-agents, creating as regular Agent")
+                agent = Agent(
+                    name=agent_name,
+                    model=agent_def.model or DEFAULT_MODEL,
+                    instruction=agent_def.instruction,
+                    description=agent_def.description,
+                    tools=tools,
+                    output_key=agent_def.output_key
+                )
+            else:
+                agent = ParallelAgent(
+                    name=agent_name,
+                    sub_agents=sub_agents,
+                    description=agent_def.description
+                )
+                
+        elif agent_def.agent_type == "LoopAgent":
+            # Loop execution agent
+            if not sub_agents:
+                logger.warning(f"LoopAgent {agent_def.name} has no sub-agents, creating as regular Agent")
+                agent = Agent(
+                    name=agent_name,
+                    model=agent_def.model or DEFAULT_MODEL,
+                    instruction=agent_def.instruction,
+                    description=agent_def.description,
+                    tools=tools,
+                    output_key=agent_def.output_key
+                )
+            else:
+                agent = LoopAgent(
+                    name=agent_name,
+                    sub_agents=sub_agents,
+                    max_iterations=3,  # Default max iterations
+                    description=agent_def.description
+                )
         else:
-            raise ValueError(f"Unknown agent type: {agent_def.adk_type}")
+            raise ValueError(f"Unknown agent type: {agent_def.agent_type}")
         
-        # Apply optimizations if enabled
-        if self.dspy_enabled and self.dspy_optimizer:
-            agent = await self._optimize_agent(agent, agent_def)
-        
-        # Register agent
-        self._register_agent(agent_def.id, agent)
+        # Cache the agent
+        self._agent_cache[cache_key] = agent
+        logger.info(f"Created {agent_def.agent_type}: {agent_def.name}")
         
         return agent
     
-    async def create_agents_batch(self, agent_ids: List[int]) -> Dict[int, Any]:
-        """Create multiple agents in batch."""
-        agents = {}
+    async def create_agents_batch(self, agent_ids: List[int]) -> List[Agent]:
+        """Create multiple agents in batch.
         
+        Args:
+            agent_ids: List of agent IDs to create
+            
+        Returns:
+            List of ADK Agent instances
+        """
+        agents = []
         for agent_id in agent_ids:
-            if agent_id in UNIVERSAL_24_AGENTS:
-                agent_def = UNIVERSAL_24_AGENTS[agent_id]
-                try:
-                    agent = await self.create_agent(agent_def)
-                    agents[agent_id] = agent
-                except Exception as e:
-                    logger.error(f"Failed to create agent {agent_id}: {e}")
+            try:
+                agent = await self.create_agent(agent_id)
+                agents.append(agent)
+            except Exception as e:
+                logger.error(f"Failed to create agent {agent_id}: {e}")
         
         return agents
     
-    async def _create_llm_agent(self, agent_def: AgentDefinition, 
-                               config: Dict[str, Any]) -> Any:
-        """Create LLM-based agent."""
-        # Create tools
-        tools = self._create_tools(agent_def.tools)
+    def get_agent_for_task(self, task_description: str, 
+                          complexity: Optional[float] = None) -> Optional[AgentDefinition]:
+        """Select best agent for a task based on description and complexity.
         
-        # Format system instruction
-        system_instruction = self._format_system_instruction(agent_def)
+        Args:
+            task_description: Description of the task
+            complexity: Optional complexity score (0-1)
+            
+        Returns:
+            Best matching AgentDefinition or None
+        """
+        task_lower = task_description.lower()
+        best_match = None
+        best_score = 0
         
-        if ADK_AVAILABLE:
-            # Use actual ADK
-            agent = create_llm_agent(
-                name=agent_def.name.lower().replace(" ", "_"),
-                model=config.get('model', self.default_model),
-                system_instruction=system_instruction,
-                tools=tools,
-                temperature=config.get('temperature', self.default_temperature),
-                max_tokens=config.get('max_tokens', None)
-            )
-        else:
-            # Use mock for development
-            agent = LlmAgent(
-                name=agent_def.name.lower().replace(" ", "_"),
-                model=config.get('model', self.default_model),
-                system_instruction=system_instruction,
-                tools=tools
-            )
+        for agent_def in UNIVERSAL_24_AGENTS.values():
+            score = 0
+            
+            # Check keyword matches
+            for keyword in agent_def.keywords:
+                if keyword in task_lower:
+                    score += 2
+            
+            # Check description relevance
+            if any(word in agent_def.description.lower() for word in task_lower.split()):
+                score += 1
+            
+            # Factor in complexity if provided
+            if complexity is not None:
+                complexity_diff = abs(agent_def.complexity_weight - complexity)
+                score -= complexity_diff  # Penalize large differences
+            
+            if score > best_score:
+                best_score = score
+                best_match = agent_def
         
-        logger.debug(f"Created LLM agent: {agent_def.name} with {len(tools)} tools")
+        if best_match:
+            logger.info(f"Selected agent '{best_match.name}' for task with score {best_score}")
         
-        return agent
+        return best_match
     
-    async def _create_sequential_agent(self, agent_def: AgentDefinition,
-                                     config: Dict[str, Any]) -> Any:
-        """Create sequential agent with sub-agents."""
-        # Create sub-agents based on dependencies
-        sub_agents = []
-        
-        for dep_id in agent_def.dependencies:
-            if dep_id in UNIVERSAL_24_AGENTS:
-                dep_agent_def = UNIVERSAL_24_AGENTS[dep_id]
-                sub_agent = await self.create_agent(dep_agent_def)
-                sub_agents.append(sub_agent)
-        
-        # If no dependencies, create default sub-agents
-        if not sub_agents:
-            # Create basic planning and execution agents
-            planner = await self.create_agent(UNIVERSAL_24_AGENTS[1])  # Goal Planner
-            executor = await self.create_agent(UNIVERSAL_24_AGENTS[8])  # Task Executor
-            sub_agents = [planner, executor]
-        
-        if ADK_AVAILABLE:
-            # Use actual ADK
-            agent = create_sequential_agent(
-                name=agent_def.name.lower().replace(" ", "_"),
-                sub_agents=sub_agents
-            )
-        else:
-            # Use mock for development
-            agent = SequentialAgent(
-                name=agent_def.name.lower().replace(" ", "_"),
-                sub_agents=sub_agents
-            )
-        
-        logger.debug(f"Created Sequential agent: {agent_def.name} with {len(sub_agents)} sub-agents")
-        
-        return agent
+    def clear_cache(self):
+        """Clear the agent cache."""
+        self._agent_cache.clear()
+        logger.info("Agent cache cleared")
     
-    def _create_tools(self, tool_names: List[str]) -> List[Any]:
-        """Create tools for an agent."""
-        tools = []
-        
-        for tool_name in tool_names:
-            tool = self.tool_registry.get_tool(tool_name)
-            if tool:
-                tools.append(tool)
-            else:
-                logger.warning(f"Tool not found: {tool_name}")
-        
-        return tools
+    def get_cached_agents(self) -> List[str]:
+        """Get list of cached agent names."""
+        return list(self._agent_cache.keys())
+
+
+# Convenience functions
+async def create_agent_by_name(name: str) -> Optional[Agent]:
+    """Create an agent by name.
     
-    def _format_system_instruction(self, agent_def: AgentDefinition) -> str:
-        """Format system instruction with additional context."""
-        base_instruction = agent_def.system_prompt
+    Args:
+        name: Agent name (case insensitive)
         
-        # Add category context
-        category_context = f"\nYou are a {agent_def.category.value} agent."
-        
-        # Add collaboration context if needed
-        if agent_def.dependencies:
-            collab_context = f"\nYou collaborate with other agents to complete complex tasks."
-        else:
-            collab_context = ""
-        
-        # Add framework context
-        if agent_def.frameworks:
-            framework_context = f"\nYou are compatible with: {', '.join(agent_def.frameworks)}"
-        else:
-            framework_context = ""
-        
-        return f"{base_instruction}{category_context}{collab_context}{framework_context}"
+    Returns:
+        ADK Agent instance or None
+    """
+    name_lower = name.lower()
     
-    def _merge_config(self, agent_def: AgentDefinition, 
-                     config: Optional[Dict[str, Any]]) -> Dict[str, Any]:
-        """Merge agent definition with configuration overrides."""
-        base_config = {
-            'model': self.default_model,
-            'temperature': self.default_temperature,
-            'name': agent_def.name,
-            'id': agent_def.id
-        }
-        
-        if config:
-            base_config.update(config)
-        
-        return base_config
+    for agent_def in UNIVERSAL_24_AGENTS.values():
+        if agent_def.name.lower() == name_lower:
+            factory = ADKAgentFactory()
+            return await factory.create_agent(agent_def)
     
-    async def _optimize_agent(self, agent: Any, agent_def: AgentDefinition) -> Any:
-        """Apply DSPy optimization to agent."""
-        # Placeholder for DSPy optimization
-        # This will be implemented when DSPy integration is added
-        logger.debug(f"DSPy optimization would be applied to: {agent_def.name}")
-        return agent
+    logger.warning(f"No agent found with name: {name}")
+    return None
+
+
+async def create_agent_team(category: str) -> List[Agent]:
+    """Create a team of agents from a specific category.
     
-    def _register_agent(self, agent_id: int, agent: Any):
-        """Register created agent."""
-        self.created_agents[agent_id] = agent
+    Args:
+        category: Agent category name
         
-        self.creation_history.append({
-            'agent_id': agent_id,
-            'timestamp': datetime.now(),
-            'agent_type': type(agent).__name__
-        })
+    Returns:
+        List of ADK Agent instances
+    """
+    from ..routing.agent_definitions_v2 import get_agents_by_category, AgentCategory
+    
+    try:
+        category_enum = AgentCategory(category.lower())
+        agents_in_category = get_agents_by_category(category_enum)
         
-        # Keep history limited
-        if len(self.creation_history) > 100:
-            self.creation_history = self.creation_history[-100:]
-    
-    def get_agent(self, agent_id: int) -> Optional[Any]:
-        """Get created agent by ID."""
-        return self.created_agents.get(agent_id)
-    
-    def get_all_agents(self) -> Dict[int, Any]:
-        """Get all created agents."""
-        return self.created_agents.copy()
-    
-    def enable_dspy_optimization(self, optimizer: Any):
-        """Enable DSPy optimization."""
-        self.dspy_enabled = True
-        self.dspy_optimizer = optimizer
-        logger.info("DSPy optimization enabled")
-    
-    def get_creation_stats(self) -> Dict[str, Any]:
-        """Get agent creation statistics."""
-        total_created = len(self.created_agents)
+        factory = ADKAgentFactory()
+        agents = []
         
-        agent_types = {}
-        for agent_id, agent in self.created_agents.items():
-            agent_type = type(agent).__name__
-            agent_types[agent_type] = agent_types.get(agent_type, 0) + 1
+        for agent_def in agents_in_category:
+            agent = await factory.create_agent(agent_def)
+            agents.append(agent)
         
-        return {
-            'total_agents': total_created,
-            'agent_types': agent_types,
-            'creation_history_length': len(self.creation_history)
-        }
+        logger.info(f"Created team of {len(agents)} agents in category '{category}'")
+        return agents
+        
+    except ValueError:
+        logger.error(f"Invalid category: {category}")
+        return []
+
+
+# Export main classes and functions
+__all__ = [
+    'ADKAgentFactory',
+    'create_agent_by_name',
+    'create_agent_team'
+]

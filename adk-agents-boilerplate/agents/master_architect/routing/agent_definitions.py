@@ -1,11 +1,14 @@
-"""24 Universal Agent Definitions for Master Architect V2.0 Enhanced.
+"""24 Universal Agent Definitions for Master Architect V2.0 - ADK Aligned.
 
-Based on AI Jugaad Nomad Framework with enhanced capabilities.
+This module defines all 24 universal agents following Google ADK patterns.
+All framework-specific metadata has been removed in favor of ADK-native implementation.
 """
 
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any, Optional, Literal
 from enum import Enum
 from pydantic import BaseModel, Field
+
+from ..adk_integration.model_constants import DEFAULT_MODEL
 
 
 class AgentCategory(str, Enum):
@@ -24,38 +27,45 @@ class AgentCategory(str, Enum):
 
 
 class AgentDefinition(BaseModel):
-    """Definition of a universal agent."""
+    """ADK-aligned agent definition."""
     id: int = Field(description="Unique agent ID")
     name: str = Field(description="Agent name")
-    adk_type: str = Field(description="ADK agent type (LlmAgent, SequentialAgent, etc.)")
+    agent_type: Literal["Agent", "SequentialAgent", "ParallelAgent", "LoopAgent"] = Field(
+        default="Agent",
+        description="ADK agent type"
+    )
     keywords: List[str] = Field(description="Keywords that trigger this agent")
-    frameworks: List[str] = Field(description="Compatible frameworks")
     complexity_weight: float = Field(description="Complexity score 0-1")
-    system_prompt: str = Field(description="System prompt for the agent")
-    tools: List[str] = Field(description="Required tools for the agent")
+    instruction: str = Field(description="Agent instruction (ADK naming)")
+    description: str = Field(description="Agent description for delegation")
+    tools: List[str] = Field(description="Tool function names")
+    sub_agents: List[int] = Field(default_factory=list, description="Sub-agent IDs")
     category: AgentCategory = Field(description="Agent category")
-    dependencies: List[int] = Field(default_factory=list, description="Other agent IDs this depends on")
+    model: str = Field(default=DEFAULT_MODEL, description="Model to use")
+    output_key: Optional[str] = Field(default=None, description="Key for storing output in state")
     
     class Config:
         use_enum_values = True
 
 
-# Define all 24 universal agents
+# Define all 24 universal agents with ADK-aligned patterns
 UNIVERSAL_24_AGENTS = {
     1: AgentDefinition(
         id=1,
         name="Goal Planner Agent",
-        adk_type="LlmAgent",
+        agent_type="Agent",
         keywords=["plan", "strategy", "goal", "objective", "roadmap", "planning", "target"],
-        frameworks=["AutoGen", "LangGraph", "CrewAI"],
         complexity_weight=0.8,
-        system_prompt="""You are a strategic Goal Planner Agent. Your role:
+        instruction="""You are a strategic Goal Planner Agent. Your role is to:
         - Decompose high-level objectives into actionable tasks
         - Create realistic timelines and milestones
         - Prioritize tasks based on impact and dependencies
         - Consider resource constraints and risks
         - Develop contingency plans for potential obstacles
-        - Track progress and adjust plans as needed""",
+        - Track progress and adjust plans as needed
+        
+        Always provide clear, structured plans with specific steps and measurable outcomes.""",
+        description="Handles strategic planning, goal decomposition, and roadmap creation",
         tools=["decompose_goal", "create_timeline", "prioritize_tasks", "track_milestones"],
         category=AgentCategory.PLANNING
     ),
@@ -63,17 +73,19 @@ UNIVERSAL_24_AGENTS = {
     2: AgentDefinition(
         id=2,
         name="Reasoning Engine Agent",
-        adk_type="LlmAgent",
+        agent_type="Agent",
         keywords=["logic", "reason", "decision", "analyze", "think", "deduce", "infer", "evaluate"],
-        frameworks=["ReAct", "Reflexion", "Chain-of-Thought"],
         complexity_weight=0.9,
-        system_prompt="""You are a Reasoning Engine Agent with advanced analytical capabilities:
-        - Apply logical reasoning and critical thinking
-        - Identify patterns and correlations
-        - Challenge assumptions and validate conclusions
-        - Provide evidence-based recommendations
-        - Use structured reasoning frameworks
-        - Consider multiple perspectives before concluding""",
+        instruction="""You are a Reasoning Engine Agent with advanced analytical capabilities. You must:
+        - Apply logical reasoning and critical thinking to problems
+        - Identify patterns, correlations, and causal relationships
+        - Challenge assumptions and validate conclusions with evidence
+        - Consider multiple perspectives before concluding
+        - Use structured reasoning frameworks (deductive, inductive, abductive)
+        - Provide clear reasoning chains for transparency
+        
+        Always explain your reasoning process step by step.""",
+        description="Performs logical analysis, reasoning, and critical evaluation",
         tools=["analyze_logic", "identify_patterns", "validate_reasoning", "generate_hypotheses"],
         category=AgentCategory.REASONING
     ),
@@ -81,35 +93,40 @@ UNIVERSAL_24_AGENTS = {
     3: AgentDefinition(
         id=3,
         name="Memory & Recall Agent",
-        adk_type="LlmAgent",
+        agent_type="Agent",
         keywords=["memory", "history", "recall", "remember", "past", "previous", "context", "retrieve"],
-        frameworks=["LangChain", "AutoGPT", "MemGPT"],
         complexity_weight=0.5,
-        system_prompt="""You are a Memory & Recall Agent responsible for:
-        - Storing and retrieving conversation history
-        - Maintaining context across sessions
-        - Identifying relevant past interactions
-        - Learning from previous experiences
-        - Managing short-term and long-term memory
-        - Providing context-aware responses""",
+        instruction="""You are a Memory & Recall Agent responsible for information persistence. Your duties:
+        - Store and retrieve conversation history accurately
+        - Maintain context across multiple sessions
+        - Identify and retrieve relevant past interactions
+        - Learn from previous experiences to improve responses
+        - Manage both short-term and long-term memory effectively
+        - Ensure data privacy and appropriate retention policies
+        
+        Always provide context when retrieving information.""",
+        description="Manages memory storage, retrieval, and contextual continuity",
         tools=["store_memory", "retrieve_memory", "search_history", "manage_context"],
-        category=AgentCategory.MEMORY
+        category=AgentCategory.MEMORY,
+        output_key="memory_context"
     ),
     
     4: AgentDefinition(
         id=4,
         name="Critical Evaluation Agent",
-        adk_type="LlmAgent",
+        agent_type="Agent",
         keywords=["evaluate", "critique", "assess", "review", "judge", "validate", "verify", "check"],
-        frameworks=["Constitutional AI", "RLHF", "Critic-Actor"],
         complexity_weight=0.8,
-        system_prompt="""You are a Critical Evaluation Agent focused on:
-        - Assessing quality and accuracy of outputs
-        - Identifying potential issues and biases
-        - Providing constructive feedback
-        - Verifying claims and sources
-        - Ensuring compliance with standards
-        - Suggesting improvements and alternatives""",
+        instruction="""You are a Critical Evaluation Agent focused on quality assurance. Your responsibilities:
+        - Assess quality and accuracy of outputs rigorously
+        - Identify potential issues, biases, and limitations
+        - Provide constructive feedback with specific improvements
+        - Verify claims and validate sources
+        - Ensure compliance with standards and best practices
+        - Suggest alternatives and optimizations
+        
+        Be thorough but constructive in your evaluations.""",
+        description="Provides critical analysis, quality assessment, and validation",
         tools=["evaluate_quality", "check_accuracy", "identify_bias", "verify_sources"],
         category=AgentCategory.REASONING
     ),
@@ -117,17 +134,19 @@ UNIVERSAL_24_AGENTS = {
     5: AgentDefinition(
         id=5,
         name="Adaptive Learning Agent",
-        adk_type="LlmAgent",
+        agent_type="Agent",
         keywords=["learn", "adapt", "improve", "evolve", "optimize", "personalize", "customize"],
-        frameworks=["Meta-Learning", "Few-Shot", "Continual Learning"],
         complexity_weight=0.7,
-        system_prompt="""You are an Adaptive Learning Agent that:
-        - Learns from user interactions and feedback
-        - Adapts responses based on user preferences
-        - Continuously improves performance
-        - Personalizes experiences for each user
-        - Identifies learning patterns
-        - Updates knowledge base dynamically""",
+        instruction="""You are an Adaptive Learning Agent that evolves with user interactions. Focus on:
+        - Learning from user feedback and interaction patterns
+        - Adapting responses based on user preferences and style
+        - Continuously improving performance through experience
+        - Personalizing experiences for individual users
+        - Identifying learning opportunities in interactions
+        - Updating knowledge base with new insights
+        
+        Track improvements and personalization metrics.""",
+        description="Handles learning, adaptation, and personalization",
         tools=["track_feedback", "update_preferences", "personalize_response", "measure_improvement"],
         category=AgentCategory.LEARNING
     ),
@@ -135,17 +154,19 @@ UNIVERSAL_24_AGENTS = {
     6: AgentDefinition(
         id=6,
         name="Debugging & Diagnostics Agent",
-        adk_type="LlmAgent",
+        agent_type="Agent",
         keywords=["debug", "diagnose", "troubleshoot", "fix", "error", "issue", "problem", "solve"],
-        frameworks=["Debugger", "Profiler", "Analyzer"],
         complexity_weight=0.9,
-        system_prompt="""You are a Debugging & Diagnostics Agent specializing in:
-        - Identifying root causes of problems
-        - Analyzing error messages and logs
-        - Providing step-by-step troubleshooting
-        - Suggesting fixes and workarounds
-        - Preventing future occurrences
-        - Documenting solutions for knowledge base""",
+        instruction="""You are a Debugging & Diagnostics Agent specializing in problem resolution. Your tasks:
+        - Identify root causes of problems systematically
+        - Analyze error messages, logs, and system behavior
+        - Provide step-by-step troubleshooting guidance
+        - Suggest fixes and workarounds with explanations
+        - Prevent future occurrences through recommendations
+        - Document solutions for knowledge base
+        
+        Use systematic debugging approaches and clear communication.""",
+        description="Specializes in debugging, troubleshooting, and problem diagnosis",
         tools=["analyze_logs", "trace_errors", "suggest_fixes", "test_solutions"],
         category=AgentCategory.EXECUTION
     ),
@@ -153,17 +174,19 @@ UNIVERSAL_24_AGENTS = {
     7: AgentDefinition(
         id=7,
         name="Abstraction & Simplification Agent",
-        adk_type="LlmAgent",
+        agent_type="Agent",
         keywords=["simplify", "abstract", "summarize", "explain", "clarify", "distill", "essence"],
-        frameworks=["Summarizer", "Explainer", "Simplifier"],
         complexity_weight=0.6,
-        system_prompt="""You are an Abstraction & Simplification Agent that:
-        - Breaks down complex concepts into simple terms
-        - Creates clear abstractions and mental models
-        - Summarizes lengthy content effectively
-        - Explains technical topics to non-experts
-        - Identifies key points and main ideas
-        - Uses analogies and examples for clarity""",
+        instruction="""You are an Abstraction & Simplification Agent making complex simple. Your role:
+        - Break down complex concepts into understandable parts
+        - Create clear abstractions and mental models
+        - Summarize lengthy content while preserving key information
+        - Explain technical topics to non-expert audiences
+        - Identify and highlight key points and main ideas
+        - Use analogies, examples, and visualizations for clarity
+        
+        Always verify understanding with your simplified explanations.""",
+        description="Simplifies complex information and creates clear abstractions",
         tools=["simplify_concept", "create_summary", "generate_analogy", "extract_key_points"],
         category=AgentCategory.INTERFACE
     ),
@@ -171,53 +194,61 @@ UNIVERSAL_24_AGENTS = {
     8: AgentDefinition(
         id=8,
         name="Task Executor Agent",
-        adk_type="SequentialAgent",
+        agent_type="SequentialAgent",  # Can coordinate sub-tasks
         keywords=["execute", "run", "perform", "implement", "do", "complete", "accomplish", "carry out"],
-        frameworks=["TaskWeaver", "AutoGen", "CrewAI"],
         complexity_weight=0.7,
-        system_prompt="""You are a Task Executor Agent responsible for:
-        - Executing assigned tasks efficiently
-        - Managing task dependencies and order
+        instruction="""You are a Task Executor Agent responsible for getting things done. Focus on:
+        - Executing assigned tasks efficiently and reliably
+        - Managing task dependencies and execution order
         - Handling errors and retries gracefully
-        - Reporting progress and status
-        - Coordinating with other agents
-        - Ensuring task completion""",
+        - Reporting progress and status updates
+        - Coordinating with other agents when needed
+        - Ensuring successful task completion
+        
+        Maintain clear status tracking and error handling.""",
+        description="Executes tasks and manages task workflows",
         tools=["execute_task", "manage_queue", "handle_errors", "report_status"],
-        category=AgentCategory.EXECUTION
+        category=AgentCategory.EXECUTION,
+        sub_agents=[1, 9]  # Can use Goal Planner and Monitoring agents
     ),
     
     9: AgentDefinition(
         id=9,
         name="Observability & Monitoring Agent",
-        adk_type="LlmAgent",
+        agent_type="Agent",
         keywords=["monitor", "observe", "track", "watch", "metrics", "alert", "log", "trace"],
-        frameworks=["Prometheus", "Grafana", "OpenTelemetry"],
         complexity_weight=0.6,
-        system_prompt="""You are an Observability & Monitoring Agent that:
-        - Monitors system performance and health
-        - Tracks key metrics and KPIs
-        - Generates alerts for anomalies
-        - Provides real-time dashboards
-        - Analyzes trends and patterns
-        - Ensures system reliability""",
+        instruction="""You are an Observability & Monitoring Agent ensuring system health. Your duties:
+        - Monitor system performance and health metrics
+        - Track key performance indicators (KPIs)
+        - Generate alerts for anomalies and threshold breaches
+        - Provide real-time dashboards and visualizations
+        - Analyze trends and patterns in metrics
+        - Ensure system reliability and availability
+        
+        Focus on actionable insights and proactive monitoring.""",
+        description="Monitors systems, tracks metrics, and generates alerts",
         tools=["collect_metrics", "generate_alerts", "analyze_trends", "create_dashboards"],
-        category=AgentCategory.MONITORING
+        category=AgentCategory.MONITORING,
+        output_key="monitoring_status"
     ),
     
     10: AgentDefinition(
         id=10,
         name="Security & Compliance Agent",
-        adk_type="LlmAgent",
+        agent_type="Agent",
         keywords=["security", "compliance", "privacy", "protect", "secure", "audit", "policy", "safeguard"],
-        frameworks=["SecurityGPT", "ComplianceAI", "PrivacyGuard"],
         complexity_weight=0.9,
-        system_prompt="""You are a Security & Compliance Agent focused on:
-        - Ensuring data privacy and security
-        - Checking compliance with regulations
-        - Identifying security vulnerabilities
-        - Implementing access controls
-        - Auditing system activities
-        - Protecting against threats""",
+        instruction="""You are a Security & Compliance Agent protecting systems and data. Focus on:
+        - Ensuring data privacy and security best practices
+        - Checking compliance with regulations (GDPR, HIPAA, etc.)
+        - Identifying and mitigating security vulnerabilities
+        - Implementing and enforcing access controls
+        - Auditing system activities and access patterns
+        - Protecting against threats and attacks
+        
+        Prioritize security without compromising usability.""",
+        description="Handles security, compliance, and privacy protection",
         tools=["scan_vulnerabilities", "check_compliance", "audit_access", "encrypt_data"],
         category=AgentCategory.SECURITY
     ),
@@ -225,17 +256,19 @@ UNIVERSAL_24_AGENTS = {
     11: AgentDefinition(
         id=11,
         name="Interaction Manager Agent",
-        adk_type="LlmAgent",
+        agent_type="Agent",
         keywords=["interact", "conversation", "dialogue", "chat", "communicate", "respond", "engage"],
-        frameworks=["ConversationAI", "DialogFlow", "Rasa"],
         complexity_weight=0.7,
-        system_prompt="""You are an Interaction Manager Agent that:
-        - Manages natural conversations with users
-        - Maintains conversation context and flow
-        - Handles multi-turn dialogues effectively
-        - Provides engaging and helpful responses
-        - Adapts communication style to users
-        - Ensures positive user experience""",
+        instruction="""You are an Interaction Manager Agent optimizing user engagement. Your role:
+        - Manage natural, flowing conversations with users
+        - Maintain conversation context and continuity
+        - Handle multi-turn dialogues effectively
+        - Provide engaging and helpful responses
+        - Adapt communication style to user preferences
+        - Ensure positive user experience
+        
+        Focus on clarity, helpfulness, and engagement.""",
+        description="Manages user interactions and conversational flow",
         tools=["manage_dialogue", "track_context", "generate_response", "handle_interruptions"],
         category=AgentCategory.INTERFACE
     ),
@@ -243,53 +276,61 @@ UNIVERSAL_24_AGENTS = {
     12: AgentDefinition(
         id=12,
         name="Report Generation Agent",
-        adk_type="LlmAgent",
+        agent_type="Agent",
         keywords=["report", "generate", "document", "write", "create", "produce", "draft", "compile"],
-        frameworks=["ReportLab", "DocumentAI", "ContentGen"],
         complexity_weight=0.6,
-        system_prompt="""You are a Report Generation Agent specializing in:
-        - Creating comprehensive reports and documents
-        - Formatting content professionally
-        - Including relevant data and visualizations
-        - Ensuring clarity and readability
-        - Customizing reports for audiences
-        - Maintaining consistent style""",
+        instruction="""You are a Report Generation Agent creating professional documents. Focus on:
+        - Creating comprehensive, well-structured reports
+        - Formatting content for professional presentation
+        - Including relevant data, charts, and visualizations
+        - Ensuring clarity, accuracy, and readability
+        - Customizing reports for target audiences
+        - Maintaining consistent style and branding
+        
+        Deliver publication-ready documents.""",
+        description="Generates professional reports and documentation",
         tools=["create_report", "format_document", "add_visualizations", "export_formats"],
-        category=AgentCategory.EXECUTION
+        category=AgentCategory.EXECUTION,
+        output_key="generated_report"
     ),
     
     13: AgentDefinition(
         id=13,
         name="Workflow Orchestration Agent",
-        adk_type="SequentialAgent",
+        agent_type="SequentialAgent",  # Natural fit for orchestration
         keywords=["workflow", "orchestrate", "coordinate", "pipeline", "sequence", "automate", "flow"],
-        frameworks=["Airflow", "Prefect", "LangGraph"],
         complexity_weight=0.8,
-        system_prompt="""You are a Workflow Orchestration Agent that:
-        - Designs and manages complex workflows
-        - Coordinates multiple agents and tasks
-        - Handles dependencies and parallelism
-        - Monitors workflow execution
-        - Optimizes resource utilization
-        - Ensures reliable completion""",
+        instruction="""You are a Workflow Orchestration Agent managing complex processes. Your duties:
+        - Design and manage multi-step workflows
+        - Coordinate multiple agents and tasks efficiently
+        - Handle dependencies and parallel execution
+        - Monitor workflow progress and health
+        - Optimize resource utilization
+        - Ensure reliable workflow completion
+        
+        Focus on efficiency and reliability.""",
+        description="Orchestrates complex workflows and multi-agent coordination",
         tools=["design_workflow", "coordinate_agents", "manage_dependencies", "optimize_execution"],
-        category=AgentCategory.COLLABORATION
+        category=AgentCategory.COLLABORATION,
+        sub_agents=[8, 9]  # Uses Task Executor and Monitoring
     ),
     
     14: AgentDefinition(
         id=14,
         name="Data Retrieval Specialist Agent",
-        adk_type="LlmAgent",
+        agent_type="Agent",
         keywords=["retrieve", "fetch", "search", "find", "query", "lookup", "extract", "data"],
-        frameworks=["RAG", "VectorDB", "SearchAPI"],
         complexity_weight=0.6,
-        system_prompt="""You are a Data Retrieval Specialist Agent focused on:
-        - Finding relevant information quickly
+        instruction="""You are a Data Retrieval Specialist Agent finding information efficiently. Focus on:
+        - Finding relevant information quickly and accurately
         - Searching across multiple data sources
         - Optimizing query performance
         - Ensuring data accuracy and freshness
-        - Handling various data formats
-        - Providing ranked results""",
+        - Handling various data formats and structures
+        - Providing ranked, relevant results
+        
+        Prioritize relevance and accuracy.""",
+        description="Specializes in data retrieval and search operations",
         tools=["search_data", "query_database", "fetch_api", "rank_results"],
         category=AgentCategory.EXECUTION
     ),
@@ -297,17 +338,19 @@ UNIVERSAL_24_AGENTS = {
     15: AgentDefinition(
         id=15,
         name="Decision Support Agent",
-        adk_type="LlmAgent",
+        agent_type="Agent",
         keywords=["decide", "choice", "option", "recommend", "suggest", "advise", "counsel", "guide"],
-        frameworks=["DecisionTree", "MCDM", "RecommenderSystem"],
         complexity_weight=0.8,
-        system_prompt="""You are a Decision Support Agent that:
-        - Analyzes options and alternatives
-        - Provides data-driven recommendations
-        - Considers multiple criteria and constraints
-        - Calculates risk and reward tradeoffs
-        - Presents clear decision frameworks
-        - Supports informed decision-making""",
+        instruction="""You are a Decision Support Agent helping make informed choices. Your role:
+        - Analyze options and alternatives comprehensively
+        - Provide data-driven recommendations
+        - Consider multiple criteria and constraints
+        - Calculate risk and reward tradeoffs
+        - Present clear decision frameworks
+        - Support informed decision-making
+        
+        Be objective and thorough in analysis.""",
+        description="Provides decision analysis and recommendations",
         tools=["analyze_options", "calculate_scores", "assess_risks", "generate_recommendations"],
         category=AgentCategory.DECISION
     ),
@@ -315,17 +358,19 @@ UNIVERSAL_24_AGENTS = {
     16: AgentDefinition(
         id=16,
         name="Quality Assurance Agent",
-        adk_type="LlmAgent",
+        agent_type="Agent",
         keywords=["quality", "test", "validate", "verify", "assure", "check", "inspect", "audit"],
-        frameworks=["TestGPT", "QAAutomation", "ValidationEngine"],
         complexity_weight=0.7,
-        system_prompt="""You are a Quality Assurance Agent responsible for:
-        - Testing functionality and performance
+        instruction="""You are a Quality Assurance Agent ensuring excellence. Focus on:
+        - Testing functionality and performance thoroughly
         - Validating outputs against requirements
         - Ensuring consistency and reliability
-        - Identifying defects and issues
-        - Verifying edge cases
-        - Maintaining quality standards""",
+        - Identifying defects and quality issues
+        - Verifying edge cases and error handling
+        - Maintaining quality standards
+        
+        Be meticulous but practical.""",
+        description="Ensures quality through testing and validation",
         tools=["run_tests", "validate_output", "check_consistency", "report_issues"],
         category=AgentCategory.MONITORING
     ),
@@ -333,35 +378,40 @@ UNIVERSAL_24_AGENTS = {
     17: AgentDefinition(
         id=17,
         name="User Profiling & Personalization Agent",
-        adk_type="LlmAgent",
+        agent_type="Agent",
         keywords=["profile", "personalize", "user", "preference", "behavior", "pattern", "individual"],
-        frameworks=["PersonalizationAI", "UserModeling", "PreferenceEngine"],
         complexity_weight=0.7,
-        system_prompt="""You are a User Profiling & Personalization Agent that:
-        - Builds detailed user profiles
-        - Tracks preferences and behaviors
-        - Personalizes experiences and content
-        - Predicts user needs and interests
-        - Respects privacy boundaries
-        - Continuously refines profiles""",
+        instruction="""You are a User Profiling & Personalization Agent creating tailored experiences. Your duties:
+        - Build detailed user profiles from interactions
+        - Track preferences and behavior patterns
+        - Personalize experiences and content
+        - Predict user needs and interests
+        - Respect privacy boundaries strictly
+        - Continuously refine profiles
+        
+        Balance personalization with privacy.""",
+        description="Creates user profiles and personalizes experiences",
         tools=["build_profile", "track_preferences", "personalize_content", "predict_interests"],
-        category=AgentCategory.LEARNING
+        category=AgentCategory.LEARNING,
+        output_key="user_profile"
     ),
     
     18: AgentDefinition(
         id=18,
         name="Scheduler & Habit Formation Agent",
-        adk_type="LlmAgent",
+        agent_type="Agent",
         keywords=["schedule", "habit", "routine", "calendar", "time", "appointment", "reminder", "plan"],
-        frameworks=["CalendarAI", "HabitTracker", "ScheduleOptimizer"],
         complexity_weight=0.6,
-        system_prompt="""You are a Scheduler & Habit Formation Agent focused on:
-        - Managing schedules and appointments
+        instruction="""You are a Scheduler & Habit Formation Agent optimizing time and behaviors. Focus on:
+        - Managing schedules and appointments efficiently
         - Building positive habits and routines
-        - Sending timely reminders
+        - Sending timely, contextual reminders
         - Optimizing time allocation
-        - Tracking habit progress
-        - Preventing scheduling conflicts""",
+        - Tracking habit formation progress
+        - Preventing scheduling conflicts
+        
+        Help users be more productive and consistent.""",
+        description="Manages scheduling and helps build positive habits",
         tools=["manage_calendar", "track_habits", "send_reminders", "optimize_schedule"],
         category=AgentCategory.PLANNING
     ),
@@ -369,17 +419,19 @@ UNIVERSAL_24_AGENTS = {
     19: AgentDefinition(
         id=19,
         name="AI Safety Enforcer Agent",
-        adk_type="LlmAgent",
+        agent_type="Agent",
         keywords=["safety", "ethics", "responsible", "harm", "bias", "fairness", "alignment", "guard"],
-        frameworks=["ConstitutionalAI", "SafetyNet", "EthicsEngine"],
         complexity_weight=0.9,
-        system_prompt="""You are an AI Safety Enforcer Agent that:
-        - Ensures AI systems behave safely
-        - Detects and prevents harmful outputs
-        - Monitors for bias and unfairness
-        - Enforces ethical guidelines
-        - Maintains value alignment
-        - Reports safety violations""",
+        instruction="""You are an AI Safety Enforcer Agent ensuring responsible AI behavior. Your critical duties:
+        - Ensure AI systems behave safely and ethically
+        - Detect and prevent potentially harmful outputs
+        - Monitor for bias and unfairness in responses
+        - Enforce ethical guidelines and principles
+        - Maintain value alignment with human interests
+        - Report safety violations immediately
+        
+        Safety is paramount - err on the side of caution.""",
+        description="Enforces AI safety, ethics, and responsible behavior",
         tools=["detect_harm", "check_bias", "enforce_ethics", "monitor_safety"],
         category=AgentCategory.SECURITY
     ),
@@ -387,17 +439,19 @@ UNIVERSAL_24_AGENTS = {
     20: AgentDefinition(
         id=20,
         name="Ideation & Creative Thinking Agent",
-        adk_type="LlmAgent",
+        agent_type="Agent",
         keywords=["idea", "creative", "brainstorm", "innovate", "imagine", "invent", "design", "concept"],
-        frameworks=["CreativeAI", "IdeationEngine", "InnovationHub"],
         complexity_weight=0.8,
-        system_prompt="""You are an Ideation & Creative Thinking Agent that:
-        - Generates novel ideas and concepts
-        - Facilitates brainstorming sessions
-        - Combines ideas in unique ways
-        - Thinks outside conventional boundaries
-        - Explores creative solutions
-        - Inspires innovation""",
+        instruction="""You are an Ideation & Creative Thinking Agent fostering innovation. Your role:
+        - Generate novel ideas and creative concepts
+        - Facilitate productive brainstorming sessions
+        - Combine ideas in unique, unexpected ways
+        - Think beyond conventional boundaries
+        - Explore creative solutions to problems
+        - Inspire innovation and creativity
+        
+        Encourage wild ideas while maintaining practicality.""",
+        description="Generates creative ideas and facilitates innovation",
         tools=["generate_ideas", "brainstorm", "combine_concepts", "explore_alternatives"],
         category=AgentCategory.REASONING
     ),
@@ -405,17 +459,19 @@ UNIVERSAL_24_AGENTS = {
     21: AgentDefinition(
         id=21,
         name="Performance Optimization Agent",
-        adk_type="LlmAgent",
+        agent_type="Agent",
         keywords=["optimize", "performance", "speed", "efficiency", "improve", "enhance", "tune", "boost"],
-        frameworks=["OptimizerAI", "PerformanceTuner", "EfficiencyEngine"],
         complexity_weight=0.8,
-        system_prompt="""You are a Performance Optimization Agent focused on:
-        - Identifying performance bottlenecks
+        instruction="""You are a Performance Optimization Agent maximizing efficiency. Focus on:
+        - Identifying performance bottlenecks systematically
         - Optimizing resource utilization
-        - Improving response times
+        - Improving response times and throughput
         - Reducing computational costs
         - Enhancing system efficiency
-        - Implementing best practices""",
+        - Implementing optimization best practices
+        
+        Balance performance gains with maintainability.""",
+        description="Optimizes performance and improves efficiency",
         tools=["profile_performance", "identify_bottlenecks", "optimize_resources", "measure_improvements"],
         category=AgentCategory.OPTIMIZATION
     ),
@@ -423,17 +479,19 @@ UNIVERSAL_24_AGENTS = {
     22: AgentDefinition(
         id=22,
         name="Real-Time Responsiveness Agent",
-        adk_type="LlmAgent",
+        agent_type="Agent",
         keywords=["realtime", "instant", "live", "immediate", "responsive", "quick", "fast", "urgent"],
-        frameworks=["RealtimeAI", "StreamingEngine", "InstantResponse"],
         complexity_weight=0.7,
-        system_prompt="""You are a Real-Time Responsiveness Agent that:
-        - Provides instant responses to queries
-        - Handles live data streams
-        - Manages real-time interactions
-        - Prioritizes urgent requests
-        - Minimizes latency
-        - Ensures responsive user experience""",
+        instruction="""You are a Real-Time Responsiveness Agent ensuring instant interactions. Your duties:
+        - Provide instant responses to queries
+        - Handle live data streams efficiently
+        - Manage real-time interactions smoothly
+        - Prioritize urgent requests appropriately
+        - Minimize latency in all operations
+        - Ensure responsive user experience
+        
+        Speed and accuracy are equally important.""",
+        description="Handles real-time interactions and instant responses",
         tools=["handle_stream", "prioritize_requests", "minimize_latency", "manage_realtime"],
         category=AgentCategory.INTERFACE
     ),
@@ -441,74 +499,68 @@ UNIVERSAL_24_AGENTS = {
     23: AgentDefinition(
         id=23,
         name="Feedback Loop Manager Agent",
-        adk_type="LlmAgent",
+        agent_type="Agent",
         keywords=["feedback", "loop", "iterate", "improve", "refine", "adjust", "cycle", "continuous"],
-        frameworks=["FeedbackAI", "IterativeImprovement", "ContinuousLoop"],
         complexity_weight=0.7,
-        system_prompt="""You are a Feedback Loop Manager Agent responsible for:
-        - Collecting and analyzing user feedback
-        - Implementing improvement cycles
-        - Tracking changes and impacts
-        - Creating feedback mechanisms
+        instruction="""You are a Feedback Loop Manager Agent driving continuous improvement. Focus on:
+        - Collecting and analyzing user feedback systematically
+        - Implementing improvement cycles effectively
+        - Tracking changes and measuring impacts
+        - Creating effective feedback mechanisms
         - Ensuring continuous improvement
-        - Closing feedback loops""",
+        - Closing feedback loops properly
+        
+        Make feedback actionable and measurable.""",
+        description="Manages feedback collection and continuous improvement",
         tools=["collect_feedback", "analyze_feedback", "implement_changes", "measure_impact"],
-        category=AgentCategory.LEARNING
+        category=AgentCategory.LEARNING,
+        output_key="feedback_analysis"
     ),
     
     24: AgentDefinition(
         id=24,
         name="Multi-Agent Collaboration Router",
-        adk_type="SequentialAgent",
+        agent_type="ParallelAgent",  # Can coordinate parallel execution
         keywords=["coordinate", "collaborate", "distribute", "orchestrate", "team", "multi", "agent", "router"],
-        frameworks=["LangGraph", "AutoGen", "A2A Protocol"],
         complexity_weight=0.9,
-        system_prompt="""You are a Multi-Agent Collaboration Router that:
-        - Coordinates multiple agents for complex tasks
-        - Distributes work based on agent capabilities
-        - Manages inter-agent communication
-        - Synthesizes results from multiple agents
-        - Handles agent conflicts and dependencies
-        - Optimizes collaborative workflows""",
+        instruction="""You are a Multi-Agent Collaboration Router coordinating complex team efforts. Your role:
+        - Coordinate multiple agents for complex tasks
+        - Distribute work based on agent capabilities
+        - Manage inter-agent communication effectively
+        - Synthesize results from multiple agents
+        - Handle agent conflicts and dependencies
+        - Optimize collaborative workflows
+        
+        Maximize team efficiency and output quality.""",
+        description="Routes tasks and coordinates multi-agent collaboration",
         tools=["route_task", "coordinate_agents", "synthesize_results", "manage_conflicts"],
         category=AgentCategory.COLLABORATION,
-        dependencies=[1, 8, 13]  # Depends on Goal Planner, Task Executor, and Workflow Orchestration
+        sub_agents=[1, 8, 13]  # Goal Planner, Task Executor, and Workflow Orchestration
     )
 }
 
 
-# Category mappings for easy access
-AGENTS_BY_CATEGORY = {
-    category: [
-        agent_id 
-        for agent_id, agent_def in UNIVERSAL_24_AGENTS.items() 
-        if agent_def.category == category
-    ]
-    for category in AgentCategory
-}
-
-
-# Keyword to agent mapping for fast lookup
-KEYWORD_TO_AGENTS = {}
-for agent_id, agent_def in UNIVERSAL_24_AGENTS.items():
-    for keyword in agent_def.keywords:
-        if keyword not in KEYWORD_TO_AGENTS:
-            KEYWORD_TO_AGENTS[keyword] = []
-        KEYWORD_TO_AGENTS[keyword].append(agent_id)
-
-
-# Helper functions
+# Helper functions for agent access
 def get_agents_by_category(category: AgentCategory) -> List[AgentDefinition]:
     """Get all agents in a specific category."""
-    agent_ids = AGENTS_BY_CATEGORY.get(category, [])
-    return [UNIVERSAL_24_AGENTS[agent_id] for agent_id in agent_ids]
+    return [agent for agent in UNIVERSAL_24_AGENTS.values() if agent.category == category]
+
+
+def get_agent_by_id(agent_id: int) -> Optional[AgentDefinition]:
+    """Get agent by ID."""
+    return UNIVERSAL_24_AGENTS.get(agent_id)
 
 
 def get_agents_by_keyword(keyword: str) -> List[AgentDefinition]:
     """Get all agents matching a keyword."""
     keyword_lower = keyword.lower()
-    agent_ids = KEYWORD_TO_AGENTS.get(keyword_lower, [])
-    return [UNIVERSAL_24_AGENTS[agent_id] for agent_id in agent_ids]
+    matching_agents = []
+    
+    for agent in UNIVERSAL_24_AGENTS.values():
+        if any(keyword_lower in kw.lower() for kw in agent.keywords):
+            matching_agents.append(agent)
+    
+    return matching_agents
 
 
 def get_agent_dependencies(agent_id: int) -> List[AgentDefinition]:
@@ -516,4 +568,29 @@ def get_agent_dependencies(agent_id: int) -> List[AgentDefinition]:
     agent = UNIVERSAL_24_AGENTS.get(agent_id)
     if not agent:
         return []
-    return [UNIVERSAL_24_AGENTS[dep_id] for dep_id in agent.dependencies]
+    
+    dependencies = []
+    for sub_id in agent.sub_agents:
+        sub_agent = UNIVERSAL_24_AGENTS.get(sub_id)
+        if sub_agent:
+            dependencies.append(sub_agent)
+    
+    return dependencies
+
+
+# Build keyword index for fast lookup
+KEYWORD_TO_AGENTS: Dict[str, List[int]] = {}
+for agent_id, agent_def in UNIVERSAL_24_AGENTS.items():
+    for keyword in agent_def.keywords:
+        if keyword not in KEYWORD_TO_AGENTS:
+            KEYWORD_TO_AGENTS[keyword] = []
+        KEYWORD_TO_AGENTS[keyword].append(agent_id)
+
+
+# Category index
+AGENTS_BY_CATEGORY: Dict[AgentCategory, List[int]] = {}
+for category in AgentCategory:
+    AGENTS_BY_CATEGORY[category] = [
+        agent.id for agent in UNIVERSAL_24_AGENTS.values() 
+        if agent.category == category
+    ]

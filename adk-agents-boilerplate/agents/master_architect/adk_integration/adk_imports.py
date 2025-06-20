@@ -12,23 +12,51 @@ logger = logging.getLogger(__name__)
 
 # Try to import official ADK
 try:
-    # Core agent imports
-    from google.adk.agents import Agent, LlmAgent, BaseAgent
-    from google.adk.agents import SequentialAgent, ParallelAgent, LoopAgent
+    # Core ADK imports - using correct import paths from Context7 docs
+    from google.adk.agents import Agent
+    from google.adk.agents.llm_agent import LlmAgent
+    try:
+        from google.adk.agents.base_agent import BaseAgent
+    except ImportError:
+        from google.adk.agents import BaseAgent
     
-    # Tool imports
-    from google.adk.tools import Tool, AgentTool
-    from google.adk.tools.function_tool import FunctionTool
+    # Sessions and services - correct paths
+    from google.adk.sessions import InMemorySessionService as SessionService
+    try:
+        from google.adk.artifacts.in_memory_artifact_service import InMemoryArtifactService as ArtifactService
+    except ImportError:
+        from google.adk.artifacts import InMemoryArtifactService as ArtifactService
     
-    # Runner and session imports
-    from google.adk.runners import Runner, InMemoryRunner
-    from google.adk.sessions import InMemorySessionService, Session
+    # Runners
+    from google.adk.runners import Runner
     
-    # Model imports
+    # Tools - use correct imports from Context7 docs
+    from google.adk.tools import FunctionTool, BaseTool
+    from google.adk.tools.agent_tool import AgentTool
+    
+    # Models
     from google.adk.models.lite_llm import LiteLlm
     
+    # Context
+    from google.adk.tools.tool_context import ToolContext
+    
     # Types imports
-    from google.genai.types import Part, Content, Event
+    from google.genai import types
+    
+    # Create aliases for orchestration patterns
+    # ADK doesn't have built-in Sequential/Parallel/Loop agents
+    # These should be implemented using sub_agents parameter
+    class SequentialAgent(Agent):
+        """Sequential execution using sub_agents."""
+        pass
+    
+    class ParallelAgent(Agent):
+        """Parallel execution using sub_agents."""  
+        pass
+    
+    class LoopAgent(Agent):
+        """Loop execution using sub_agents."""
+        pass
     
     ADK_AVAILABLE = True
     logger.info("Successfully imported Google ADK")
@@ -57,169 +85,115 @@ except ImportError as e:
                 self.sub_agents = []
             logger.debug(f"Created fallback Agent: {self.name}")
     
-    # Alias for compatibility
+    # Alias for backward compatibility
     LlmAgent = Agent
+    BaseAgent = Agent
     
-    class BaseAgent:
-        """Development fallback for ADK BaseAgent."""
-        def __init__(self, name: str, description: str = ""):
+    @dataclass
+    class SequentialAgent(Agent):
+        """Development fallback for Sequential Agent."""
+        pass
+    
+    @dataclass
+    class ParallelAgent(Agent):
+        """Development fallback for Parallel Agent."""
+        pass
+    
+    @dataclass
+    class LoopAgent(Agent):
+        """Development fallback for Loop Agent."""
+        max_iterations: int = 3
+    
+    class FunctionTool:
+        """Development fallback for FunctionTool."""
+        def __init__(self, name: str, description: str, func: Callable):
             self.name = name
             self.description = description
+            self.func = func
     
-    @dataclass
-    class SequentialAgent:
-        """Development fallback for ADK SequentialAgent."""
-        name: str
-        sub_agents: List[Agent]
-        description: str = ""
-        
-        def __post_init__(self):
-            logger.debug(f"Created fallback SequentialAgent: {self.name}")
-    
-    @dataclass
-    class ParallelAgent:
-        """Development fallback for ADK ParallelAgent."""
-        name: str
-        sub_agents: List[Agent]
-        description: str = ""
-        
-        def __post_init__(self):
-            logger.debug(f"Created fallback ParallelAgent: {self.name}")
-    
-    @dataclass
-    class LoopAgent:
-        """Development fallback for ADK LoopAgent."""
-        name: str
-        sub_agents: List[Agent]
-        max_iterations: int = 3
-        description: str = ""
-        
-        def __post_init__(self):
-            logger.debug(f"Created fallback LoopAgent: {self.name}")
-    
-    class Tool:
-        """Development fallback for ADK Tool."""
-        def __init__(self, function: Callable, name: Optional[str] = None):
-            self.function = function
-            self.name = name or function.__name__
+    class BaseTool:
+        """Development fallback for BaseTool."""
+        pass
     
     class AgentTool:
-        """Development fallback for ADK AgentTool."""
-        def __init__(self, agent: Agent):
+        """Development fallback for AgentTool."""
+        def __init__(self, agent: Agent, skip_summarization: bool = False):
             self.agent = agent
-            self.name = agent.name
-    
-    FunctionTool = Tool  # Alias
+            self.skip_summarization = skip_summarization
     
     class Runner:
-        """Development fallback for ADK Runner."""
-        def __init__(self, agent: Agent, app_name: str = "default", 
-                     session_service: Any = None):
+        """Development fallback for Runner."""
+        def __init__(self, agent: Agent, app_name: str = "test", session_service=None):
             self.agent = agent
             self.app_name = app_name
-            self.session_service = session_service or InMemorySessionService()
+            self.session_service = session_service
     
-    InMemoryRunner = Runner  # Alias
-    
-    class InMemorySessionService:
-        """Development fallback for ADK InMemorySessionService."""
+    class SessionService:
+        """Development fallback for SessionService."""
         def __init__(self):
             self.sessions = {}
-        
-        async def create_session(self, app_name: str, user_id: str, 
-                               session_id: Optional[str] = None) -> Dict:
-            session = {
-                'id': session_id or f"session_{len(self.sessions)}",
-                'app_name': app_name,
-                'user_id': user_id,
-                'state': {},
-                'events': []
-            }
-            self.sessions[session['id']] = session
-            return session
     
-    Session = Dict[str, Any]  # Type alias
+    # Alias
+    ArtifactService = SessionService
     
     class LiteLlm:
-        """Development fallback for ADK LiteLlm."""
+        """Development fallback for LiteLlm."""
         def __init__(self, model: str):
             self.model = model
-            
-        def __str__(self):
-            return f"LiteLlm({self.model})"
     
-    # Type fallbacks
-    class Part:
-        """Development fallback for genai Part."""
-        def __init__(self, text: str = "", data: bytes = None):
-            self.text = text
-            self.data = data
+    class ToolContext:
+        """Development fallback for ToolContext."""
+        def __init__(self):
+            self.state = {}
     
-    class Content:
-        """Development fallback for genai Content."""
-        def __init__(self, parts: List[Part]):
-            self.parts = parts
-    
-    class Event:
-        """Development fallback for genai Event."""
-        def __init__(self, content: Content, author: str = "agent"):
-            self.content = content
-            self.author = author
+    # Types fallback
+    class types:
+        @staticmethod
+        def Content(**kwargs):
+            return kwargs
+        
+        @staticmethod
+        def Part(**kwargs):
+            return kwargs
+        
+        Event = Dict[str, Any]
 
 
-# Model constants (ADK-compatible)
-MODEL_GEMINI_2_FLASH = "gemini-2.0-flash-latest"
-MODEL_GEMINI_1_5_PRO = "gemini-1.5-pro-latest"
-MODEL_GEMINI_1_5_FLASH = "gemini-1.5-flash-latest"
-
-# Helper function to check ADK availability
 def check_adk_availability() -> bool:
     """Check if ADK is available."""
     return ADK_AVAILABLE
 
 
-# Helper to create appropriate model reference
-def create_model_reference(model_name: str) -> Any:
-    """Create appropriate model reference based on ADK availability."""
-    if not ADK_AVAILABLE:
-        return model_name
-    
-    # Gemini models can be used directly
-    if model_name.startswith("gemini"):
-        return model_name
-    
-    # Other models need LiteLlm wrapper
-    return LiteLlm(model=model_name)
-
-
-# Export all symbols
+# Export all classes and constants
 __all__ = [
-    # Classes
+    # Core classes
     'Agent',
-    'LlmAgent',
+    'LlmAgent', 
     'BaseAgent',
     'SequentialAgent',
     'ParallelAgent',
     'LoopAgent',
-    'Tool',
-    'AgentTool',
+    
+    # Tools
     'FunctionTool',
+    'BaseTool',
+    'AgentTool',
+    
+    # Runner and services
     'Runner',
-    'InMemoryRunner',
-    'InMemorySessionService',
-    'Session',
+    'SessionService',
+    'ArtifactService',
+    
+    # Models
     'LiteLlm',
-    'Part',
-    'Content',
-    'Event',
+    
+    # Context
+    'ToolContext',
+    
+    # Types
+    'types',
     
     # Constants
     'ADK_AVAILABLE',
-    'MODEL_GEMINI_2_FLASH',
-    'MODEL_GEMINI_1_5_PRO',
-    'MODEL_GEMINI_1_5_FLASH',
-    
-    # Helper functions
-    'check_adk_availability',
-    'create_model_reference',
+    'check_adk_availability'
 ]

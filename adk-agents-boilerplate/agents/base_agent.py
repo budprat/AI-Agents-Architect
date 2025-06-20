@@ -1,10 +1,21 @@
 from typing import List, Optional, Dict, Any, Callable
-from google.adk.agents import Agent
-from google.adk.sessions import InMemorySessionService as SessionService
-from google.adk.artifacts import InMemoryArtifactService as ArtifactService
 import logging
 import os
 from abc import ABC, abstractmethod
+
+# Use centralized ADK imports
+try:
+    from agents.master_architect.adk_integration.adk_imports import (
+        Agent, SessionService, ArtifactService,
+        ADK_AVAILABLE
+    )
+except ImportError:
+    # Fallback for when master_architect is not available
+    from google.adk.agents import Agent
+    from google.adk.sessions import InMemorySessionService as SessionService
+    from google.adk.artifacts import InMemoryArtifactService as ArtifactService
+    ADK_AVAILABLE = True
+
 from common.models import AgentRequest, AgentResponse, AgentStatus
 from common.session import SessionManager
 from common.task_manager import TaskManager
