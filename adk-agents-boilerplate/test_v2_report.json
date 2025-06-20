@@ -1,0 +1,169 @@
+{
+  "passed": 17,
+  "failed": 9,
+  "skipped": 1,
+  "details": [
+    {
+      "name": "ADK imports",
+      "status": "passed",
+      "message": "All imports successful, ADK Available: True",
+      "error": ""
+    },
+    {
+      "name": "Model creation",
+      "status": "passed",
+      "message": "Created model: <class 'google.adk.models.lite_llm.LiteLlm'>",
+      "error": ""
+    },
+    {
+      "name": "Model selection for DataAnalyst",
+      "status": "passed",
+      "message": "Selected: Gemini 2.0 Flash",
+      "error": ""
+    },
+    {
+      "name": "Model selection for CodeWriter",
+      "status": "passed",
+      "message": "Selected: Gemini 2.0 Flash",
+      "error": ""
+    },
+    {
+      "name": "Model selection for Researcher",
+      "status": "passed",
+      "message": "Selected: Gemini 2.0 Flash",
+      "error": ""
+    },
+    {
+      "name": "Model configuration test",
+      "status": "failed",
+      "message": "",
+      "error": ""
+    },
+    {
+      "name": "Create calculator agent",
+      "status": "failed",
+      "message": "",
+      "error": ""
+    },
+    {
+      "name": "Create weather agent",
+      "status": "failed",
+      "message": "",
+      "error": ""
+    },
+    {
+      "name": "Create translator agent",
+      "status": "failed",
+      "message": "",
+      "error": ""
+    },
+    {
+      "name": "Create data_analyst agent",
+      "status": "failed",
+      "message": "",
+      "error": ""
+    },
+    {
+      "name": "Create research_assistant agent",
+      "status": "failed",
+      "message": "",
+      "error": ""
+    },
+    {
+      "name": "Create code_tutor agent",
+      "status": "failed",
+      "message": "",
+      "error": ""
+    },
+    {
+      "name": "Create notion agent",
+      "status": "failed",
+      "message": "",
+      "error": ""
+    },
+    {
+      "name": "Create router agent",
+      "status": "failed",
+      "message": "",
+      "error": ""
+    },
+    {
+      "name": "decompose_goal function",
+      "status": "passed",
+      "message": "Created 2 tasks",
+      "error": ""
+    },
+    {
+      "name": "Tool registry",
+      "status": "passed",
+      "message": "Found 99 tools",
+      "error": ""
+    },
+    {
+      "name": "get_tool_function",
+      "status": "passed",
+      "message": "",
+      "error": ""
+    },
+    {
+      "name": "Deep Research Pipeline",
+      "status": "skipped",
+      "message": "langgraph not installed",
+      "error": ""
+    },
+    {
+      "name": "Create optimizer",
+      "status": "passed",
+      "message": "",
+      "error": ""
+    },
+    {
+      "name": "Basic optimization",
+      "status": "passed",
+      "message": "Token reduction: 0.0%",
+      "error": ""
+    },
+    {
+      "name": "Prompt compression",
+      "status": "passed",
+      "message": "Reduction: 0.0%",
+      "error": ""
+    },
+    {
+      "name": "Multi-agent optimization",
+      "status": "passed",
+      "message": "",
+      "error": ""
+    },
+    {
+      "name": "Chart generation",
+      "status": "passed",
+      "message": "Created: bar",
+      "error": ""
+    },
+    {
+      "name": "Dashboard creation",
+      "status": "passed",
+      "message": "",
+      "error": ""
+    },
+    {
+      "name": "Model Config + Optimization integration",
+      "status": "passed",
+      "message": "",
+      "error": ""
+    },
+    {
+      "name": "Agent creation benchmark",
+      "status": "passed",
+      "message": "Avg: 0.000s",
+      "error": ""
+    },
+    {
+      "name": "Optimization benchmark",
+      "status": "passed",
+      "message": "Time: 0.000s",
+      "error": ""
+    }
+  ]
+}
