@@ -118,6 +118,8 @@ class DeploymentSettings(BaseSettings):
     log_level: str = Field("INFO", env="LOG_LEVEL")
     rate_limit: int = Field(100, env="RATE_LIMIT")
     cache_ttl: int = Field(3600, env="CACHE_TTL")
+    state_backend: str = Field("memory", env="STATE_BACKEND")  # memory, redis, file
+    state_file_path: str = Field("./state", env="STATE_FILE_PATH")
     
     @property
     def is_production(self) -> bool:
@@ -133,6 +135,13 @@ class DeploymentSettings(BaseSettings):
         if v.upper() not in valid_levels:
             raise ValueError(f'Log level must be one of {valid_levels}')
         return v.upper()
+    
+    @validator('state_backend')
+    def validate_state_backend(cls, v):
+        valid_backends = ['memory', 'redis', 'file']
+        if v not in valid_backends:
+            raise ValueError(f'State backend must be one of {valid_backends}')
+        return v
     
     class Config:
         env_file = ".env"

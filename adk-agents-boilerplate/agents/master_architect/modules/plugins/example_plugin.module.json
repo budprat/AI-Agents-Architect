@@ -1,0 +1,41 @@
+{
+  "id": "example_weather_integration",
+  "name": "Weather Integration Module",
+  "version": "1.0.0",
+  "author": "ADK Team",
+  "category": "integration",
+  "description": "Integrates weather data into agent responses",
+  "tags": ["weather", "api", "integration"],
+  "requirements": ["requests>=2.28.0"],
+  "compatible_domains": ["travel", "outdoor", "events"],
+  "config_schema": {
+    "api_key": {
+      "type": "string",
+      "required": true,
+      "description": "OpenWeatherMap API key"
+    },
+    "units": {
+      "type": "string",
+      "required": false,
+      "default": "metric",
+      "enum": ["metric", "imperial"]
+    },
+    "cache_ttl": {
+      "type": "number",
+      "required": false,
+      "default": 3600,
+      "description": "Cache TTL in seconds"
+    }
+  },
+  "configuration": {
+    "imports": [
+      "import requests",
+      "import json",
+      "from datetime import datetime, timedelta",
+      "from typing import Dict, Any, Optional"
+    ],
+    "dependencies": ["requests>=2.28.0"],
+    "init_code": "self.weather_cache = {}\nself.weather_api_key = config.get('api_key', '')\nself.weather_units = config.get('units', 'metric')"
+  },
+  "implementation": "async def get_weather(self, location: str) -> Dict[str, Any]:\n    \"\"\"Get weather data for a location.\"\"\"\n    # Check cache\n    cache_key = f\"{location}_{self.weather_units}\"\n    if cache_key in self.weather_cache:\n        cached_data, timestamp = self.weather_cache[cache_key]\n        if datetime.now() - timestamp < timedelta(seconds=self.cache_ttl):\n            return cached_data\n    \n    # Fetch from API\n    try:\n        url = f\"https://api.openweathermap.org/data/2.5/weather\"\n        params = {\n            \"q\": location,\n            \"appid\": self.weather_api_key,\n            \"units\": self.weather_units\n        }\n        response = requests.get(url, params=params)\n        response.raise_for_status()\n        \n        data = response.json()\n        result = {\n            \"location\": data[\"name\"],\n            \"temperature\": data[\"main\"][\"temp\"],\n            \"feels_like\": data[\"main\"][\"feels_like\"],\n            \"description\": data[\"weather\"][0][\"description\"],\n            \"humidity\": data[\"main\"][\"humidity\"],\n            \"wind_speed\": data[\"wind\"][\"speed\"]\n        }\n        \n        # Cache result\n        self.weather_cache[cache_key] = (result, datetime.now())\n        \n        return result\n    except Exception as e:\n        return {\"error\": str(e)}\n\nasync def format_weather_response(self, weather_data: Dict[str, Any]) -> str:\n    \"\"\"Format weather data for user response.\"\"\"\n    if \"error\" in weather_data:\n        return f\"Unable to get weather data: {weather_data['error']}\"\n    \n    unit_symbol = \"°C\" if self.weather_units == \"metric\" else \"°F\"\n    \n    return f\"\"\"Weather in {weather_data['location']}:\n🌡️ Temperature: {weather_data['temperature']}{unit_symbol} (feels like {weather_data['feels_like']}{unit_symbol})\n☁️ Conditions: {weather_data['description'].capitalize()}\n💧 Humidity: {weather_data['humidity']}%\n💨 Wind Speed: {weather_data['wind_speed']} {'m/s' if self.weather_units == 'metric' else 'mph'}\"\"\""
+}

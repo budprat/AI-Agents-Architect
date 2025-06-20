@@ -1,6 +1,54 @@
 version: '3.8'
 
 services:
+  # Redis for state management (optional)
+  redis:
+    image: redis:7-alpine
+    container_name: adk-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - agent-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ADK API Server (Main entry point)
+  adk-server:
+    build: .
+    container_name: adk-api-server
+    command: python scripts/run_adk_api_server.py
+    ports:
+      - "8000:8000"
+    environment:
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      - DEFAULT_MODEL=${DEFAULT_MODEL:-gemini-1.5-flash-latest}
+      - STATE_BACKEND=${STATE_BACKEND:-redis}
+      - REDIS_URL=redis://redis:6379/0
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - ADK_HOST=0.0.0.0
+      - ADK_PORT=8000
+    volumes:
+      - ./logs:/app/logs
+      - ./state:/app/state
+      - ./metrics:/app/metrics
+    networks:
+      - agent-network
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
   # Calculator Agent
   calculator:
     build: .
@@ -11,9 +59,20 @@ services:
     environment:
       - GOOGLE_API_KEY=${GOOGLE_API_KEY}
       - DEFAULT_MODEL=${DEFAULT_MODEL:-gemini-1.5-flash-latest}
+      - STATE_BACKEND=${STATE_BACKEND:-redis}
+      - REDIS_URL=redis://redis:6379/0
+    volumes:
+      - ./logs:/app/logs
     networks:
       - agent-network
+    depends_on:
+      - redis
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
   # Weather Agent
   weather:
@@ -26,9 +85,20 @@ services:
       - GOOGLE_API_KEY=${GOOGLE_API_KEY}
       - OPENWEATHERMAP_API_KEY=${OPENWEATHERMAP_API_KEY}
       - DEFAULT_MODEL=${DEFAULT_MODEL:-gemini-1.5-flash-latest}
+      - STATE_BACKEND=${STATE_BACKEND:-redis}
+      - REDIS_URL=redis://redis:6379/0
+    volumes:
+      - ./logs:/app/logs
     networks:
       - agent-network
+    depends_on:
+      - redis
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8002/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
   # Translator Agent
   translator:
@@ -40,9 +110,20 @@ services:
     environment:
       - GOOGLE_API_KEY=${GOOGLE_API_KEY}
       - DEFAULT_MODEL=${DEFAULT_MODEL:-gemini-1.5-flash-latest}
+      - STATE_BACKEND=${STATE_BACKEND:-redis}
+      - REDIS_URL=redis://redis:6379/0
+    volumes:
+      - ./logs:/app/logs
     networks:
       - agent-network
+    depends_on:
+      - redis
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8003/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
   # Coordinator Agent
   coordinator:
@@ -54,13 +135,50 @@ services:
     environment:
       - GOOGLE_API_KEY=${GOOGLE_API_KEY}
       - DEFAULT_MODEL=${DEFAULT_MODEL:-gemini-1.5-flash-latest}
+      - STATE_BACKEND=${STATE_BACKEND:-redis}
+      - REDIS_URL=redis://redis:6379/0
+      - AGENT_REGISTRY=calculator:8001,weather:8002,translator:8003
+    volumes:
+      - ./logs:/app/logs
     networks:
       - agent-network
     depends_on:
+      - redis
       - calculator
       - weather
       - translator
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8004/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Master Architect Agent
+  master-architect:
+    build: .
+    container_name: adk-master-architect
+    command: python scripts/run_agent.py master_architect --port 8005
+    ports:
+      - "8005:8005"
+    environment:
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      - DEFAULT_MODEL=${DEFAULT_MODEL:-gemini-2.0-flash}
+      - STATE_BACKEND=${STATE_BACKEND:-redis}
+      - REDIS_URL=redis://redis:6379/0
+    volumes:
+      - ./logs:/app/logs
+      - ./generated_agents:/app/generated_agents
+    networks:
+      - agent-network
+    depends_on:
+      - redis
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8005/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
   # Streamlit UI
   streamlit:
@@ -71,11 +189,23 @@ services:
       - "8501:8501"
     environment:
       - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      - STATE_BACKEND=${STATE_BACKEND:-redis}
+      - REDIS_URL=redis://redis:6379/0
+      - STREAMLIT_SERVER_ENABLE_CORS=false
+      - STREAMLIT_SERVER_ENABLE_XSRF_PROTECTION=true
+    volumes:
+      - ./logs:/app/logs
     networks:
       - agent-network
     depends_on:
+      - adk-server
       - coordinator
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8501/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
   # Multi-Agent UI
   multi-agent-ui:
@@ -86,12 +216,51 @@ services:
       - "8502:8502"
     environment:
       - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      - STATE_BACKEND=${STATE_BACKEND:-redis}
+      - REDIS_URL=redis://redis:6379/0
+      - STREAMLIT_SERVER_ENABLE_CORS=false
+      - STREAMLIT_SERVER_ENABLE_XSRF_PROTECTION=true
+    volumes:
+      - ./logs:/app/logs
     networks:
       - agent-network
     depends_on:
+      - adk-server
       - coordinator
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8502/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Nginx Reverse Proxy (optional)
+  nginx:
+    image: nginx:alpine
+    container_name: adk-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./certs:/etc/nginx/certs:ro
+    networks:
+      - agent-network
+    depends_on:
+      - adk-server
+      - streamlit
+      - multi-agent-ui
+    restart: unless-stopped
+    profiles:
+      - production
+
+volumes:
+  redis-data:
+    driver: local
 
 networks:
   agent-network:
     driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16

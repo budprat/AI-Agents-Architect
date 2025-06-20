@@ -7,14 +7,10 @@ Validates agent structure, imports, and root_agent exposure.
 """
 
 import os
-import sys
 import importlib
 import asyncio
 from pathlib import Path
 from typing import Dict, Any, List
-
-# Add parent directory to path
-sys.path.append(str(Path(__file__).parent.parent))
 
 from config.adk_config import validate_adk_environment
 

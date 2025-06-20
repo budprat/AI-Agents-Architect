@@ -1,19 +1,24 @@
-from typing import AsyncGenerator, Dict, Any
+from typing import AsyncGenerator, Dict, Any, Optional
 from google.adk.runners import Runner
 import logging
 import json
 from datetime import datetime
+import asyncio
+import aiohttp
 
 logger = logging.getLogger(__name__)
 
 
 class StreamingHandler:
     """
-    Handles streaming responses from Google ADK agents.
+    Handles streaming responses from Google ADK agents with WebSocket resilience.
     """
     
-    def __init__(self, runner: Runner):
+    def __init__(self, runner: Runner, enable_fallback: bool = True):
         self.runner = runner
+        self.enable_fallback = enable_fallback
+        self.connection_failures = 0
+        self.max_failures = 3
     
     async def stream_response(
         self,
@@ -22,7 +27,7 @@ class StreamingHandler:
         format_json: bool = False
     ) -> AsyncGenerator[Dict[str, Any], None]:
         """
-        Stream responses from the agent runner.
+        Stream responses from the agent runner with WebSocket resilience.
         
         Args:
             message: The input message
@@ -33,10 +38,32 @@ class StreamingHandler:
             Dictionaries containing response chunks
         """
         try:
+            # Try normal streaming
             async for result in self.runner.run(message, session_id=session_id):
                 chunk = await self._format_chunk(result, format_json)
                 if chunk:
                     yield chunk
+            # Reset failure count on success
+            self.connection_failures = 0
+            
+        except (aiohttp.ClientError, asyncio.TimeoutError) as e:
+            # Handle WebSocket/connection errors specifically
+            self.connection_failures += 1
+            logger.error(f"Connection error during streaming (attempt {self.connection_failures}): {str(e)}")
+            
+            if self.enable_fallback and self.connection_failures <= self.max_failures:
+                # Try fallback approach
+                logger.info("Attempting fallback streaming method...")
+                async for chunk in self._fallback_stream(message, session_id, format_json):
+                    yield chunk
+            else:
+                yield {
+                    "type": "error",
+                    "content": f"Connection failed: {str(e)}",
+                    "timestamp": datetime.utcnow().isoformat(),
+                    "retry_available": self.connection_failures < self.max_failures
+                }
+                
         except Exception as e:
             logger.error(f"Error during streaming: {str(e)}")
             yield {
@@ -100,6 +127,36 @@ class StreamingHandler:
         
         return chunk
     
+    async def _fallback_stream(
+        self,
+        message: str,
+        session_id: str,
+        format_json: bool
+    ) -> AsyncGenerator[Dict[str, Any], None]:
+        """
+        Fallback streaming method for when WebSocket fails.
+        Uses a polling approach to collect the full response.
+        """
+        try:
+            # Collect full response with shorter timeout
+            full_response = await self.collect_full_response(
+                message, session_id
+            )
+            
+            # Yield as a single chunk
+            if format_json:
+                yield {"data": json.dumps(full_response)}
+            else:
+                yield full_response
+                
+        except Exception as e:
+            logger.error(f"Fallback stream failed: {str(e)}")
+            yield {
+                "type": "error",
+                "content": f"Fallback failed: {str(e)}",
+                "timestamp": datetime.utcnow().isoformat()
+            }
+    
     async def collect_full_response(
         self,
         message: str,
@@ -145,5 +202,17 @@ class StreamingHandler:
             "artifacts": artifacts,
             "errors": errors,
             "chunk_count": len(chunks),
+            "timestamp": datetime.utcnow().isoformat(),
+            "connection_mode": "websocket" if self.connection_failures == 0 else "fallback"
+        }
+        
+    async def health_check(self) -> Dict[str, Any]:
+        """
+        Check the health of the streaming connection.
+        """
+        return {
+            "healthy": self.connection_failures < self.max_failures,
+            "connection_failures": self.connection_failures,
+            "fallback_enabled": self.enable_fallback,
             "timestamp": datetime.utcnow().isoformat()
         }

@@ -1,10 +1,6 @@
 import pytest
-import sys
-from pathlib import Path
 
-sys.path.append(str(Path(__file__).parent.parent))
-
-from agents.calculator import CalculatorAgent, calculate, format_number
+from agents.calculator.agent import CalculatorAgent, calculate, format_number
 from common.models import AgentRequest, AgentStatus
 
 

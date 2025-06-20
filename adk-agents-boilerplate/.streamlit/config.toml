@@ -1,23 +1,47 @@
+# Streamlit Configuration for WebSocket Compatibility
+# This configuration helps resolve WebSocket issues in cloud environments
+
 [server]
-# Fix WebSocket issues in cloud environments
+# Basic server settings
+port = 8501
+address = "0.0.0.0"
+headless = true
+
+# WebSocket fixes for cloud environments
 enableCORS = false
 enableXsrfProtection = false
 enableWebsocketCompression = false
-allowRunOnSave = true
-runOnSave = false
-port = 8501
-address = "0.0.0.0"
+
+# Connection settings
+maxUploadSize = 200
+maxMessageSize = 200
 
 [browser]
+# Disable usage stats to reduce network calls
 gatherUsageStats = false
-serverAddress = "0.0.0.0"
+
+# Server state settings
+serverAddress = "localhost"
 serverPort = 8501
 
+[runner]
+# Magic commands
+magicEnabled = false
+
+# Fast reruns
+fastReruns = true
+
+[client]
+# Show error details
+showErrorDetails = true
+
+# Toolbar mode
+toolbarMode = "minimal"
+
 [theme]
+# Optional: Set a clean theme
+base = "light"
 primaryColor = "#FF6B6B"
 backgroundColor = "#FFFFFF"
 secondaryBackgroundColor = "#F0F2F6"
 textColor = "#262730"
-
-[logger]
-level = "info"
