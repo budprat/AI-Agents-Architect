@@ -428,6 +428,22 @@ async def report_status(task_id: str, status: str, details: Optional[Dict] = Non
     return status_update
 
 
+# Import additional tools from other modules
+try:
+    from .tool_functions_extended import *
+    from .tool_functions_remaining import *
+    EXTENDED_TOOLS_AVAILABLE = True
+except ImportError:
+    EXTENDED_TOOLS_AVAILABLE = False
+    logger.warning("Extended tools not available")
+
+try:
+    from .database_tools import *
+    DATABASE_TOOLS_AVAILABLE = True
+except ImportError:
+    DATABASE_TOOLS_AVAILABLE = False
+    logger.warning("Database tools not available")
+
 # ============= Tool Registry =============
 
 # Simple function registry
@@ -455,9 +471,34 @@ TOOL_FUNCTIONS = {
     'manage_queue': manage_queue,
     'handle_errors': handle_errors,
     'report_status': report_status,
-    
-    # Add more tool categories as needed...
 }
+
+# Add extended tools if available
+if EXTENDED_TOOLS_AVAILABLE:
+    # Import all the tool functions from extended modules
+    from . import tool_functions_extended
+    from . import tool_functions_remaining
+    
+    # Add tools from extended module
+    for name in tool_functions_extended.__all__:
+        func = getattr(tool_functions_extended, name, None)
+        if func and callable(func):
+            TOOL_FUNCTIONS[name] = func
+    
+    # Add tools from remaining module
+    for name in tool_functions_remaining.__all__:
+        func = getattr(tool_functions_remaining, name, None)
+        if func and callable(func):
+            TOOL_FUNCTIONS[name] = func
+
+# Add database tools if available
+if DATABASE_TOOLS_AVAILABLE:
+    from . import database_tools
+    
+    for name in database_tools.__all__:
+        func = getattr(database_tools, name, None)
+        if func and callable(func):
+            TOOL_FUNCTIONS[name] = func
 
 
 def get_tool_function(name: str) -> Optional[callable]:

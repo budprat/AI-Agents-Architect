@@ -1,0 +1,300 @@
+{
+  "agent_creation": {
+    "Goal Planner Agent": {
+      "status": "success",
+      "creation_time": 0.0002148151397705078,
+      "agent_type": "Agent",
+      "model": "gemini-2.0-flash-latest"
+    },
+    "Reasoning Engine Agent": {
+      "status": "success",
+      "creation_time": 5.745887756347656e-05,
+      "agent_type": "Agent",
+      "model": "gemini-2.0-flash-latest"
+    },
+    "Memory & Recall Agent": {
+      "status": "success",
+      "creation_time": 7.2479248046875e-05,
+      "agent_type": "Agent",
+      "model": "gemini-2.0-flash-latest"
+    },
+    "Critical Evaluation Agent": {
+      "status": "success",
+      "creation_time": 5.245208740234375e-05,
+      "agent_type": "Agent",
+      "model": "gemini-2.0-flash-latest"
+    },
+    "Adaptive Learning Agent": {
+      "status": "success",
+      "creation_time": 4.696846008300781e-05,
+      "agent_type": "Agent",
+      "model": "gemini-2.0-flash-latest"
+    },
+    "Debugging & Diagnostics Agent": {
+      "status": "success",
+      "creation_time": 4.482269287109375e-05,
+      "agent_type": "Agent",
+      "model": "gemini-2.0-flash-latest"
+    },
+    "Abstraction & Simplification Agent": {
+      "status": "success",
+      "creation_time": 5.269050598144531e-05,
+      "agent_type": "Agent",
+      "model": "gemini-2.0-flash-latest"
+    },
+    "Task Executor Agent": {
+      "status": "success",
+      "creation_time": 0.00016951560974121094,
+      "agent_type": "SequentialAgent",
+      "model": ""
+    },
+    "Observability & Monitoring Agent": {
+      "status": "success",
+      "creation_time": 6.794929504394531e-05,
+      "agent_type": "Agent",
+      "model": "gemini-2.0-flash-latest"
+    },
+    "Security & Compliance Agent": {
+      "status": "success",
+      "creation_time": 5.269050598144531e-05,
+      "agent_type": "Agent",
+      "model": "gemini-2.0-flash-latest"
+    },
+    "Interaction Manager Agent": {
+      "status": "success",
+      "creation_time": 4.363059997558594e-05,
+      "agent_type": "Agent",
+      "model": "gemini-2.0-flash-latest"
+    },
+    "Report Generation Agent": {
+      "status": "success",
+      "creation_time": 4.3392181396484375e-05,
+      "agent_type": "Agent",
+      "model": "gemini-2.0-flash-latest"
+    },
+    "Workflow Orchestration Agent": {
+      "status": "success",
+      "creation_time": 0.0002849102020263672,
+      "agent_type": "SequentialAgent",
+      "model": ""
+    },
+    "Data Retrieval Specialist Agent": {
+      "status": "success",
+      "creation_time": 7.510185241699219e-05,
+      "agent_type": "Agent",
+      "model": "gemini-2.0-flash-latest"
+    },
+    "Decision Support Agent": {
+      "status": "success",
+      "creation_time": 7.891654968261719e-05,
+      "agent_type": "Agent",
+      "model": "gemini-2.0-flash-latest"
+    },
+    "Quality Assurance Agent": {
+      "status": "success",
+      "creation_time": 7.963180541992188e-05,
+      "agent_type": "Agent",
+      "model": "gemini-2.0-flash-latest"
+    },
+    "User Profiling & Personalization Agent": {
+      "status": "success",
+      "creation_time": 7.987022399902344e-05,
+      "agent_type": "Agent",
+      "model": "gemini-2.0-flash-latest"
+    },
+    "Scheduler & Habit Formation Agent": {
+      "status": "success",
+      "creation_time": 7.557868957519531e-05,
+      "agent_type": "Agent",
+      "model": "gemini-2.0-flash-latest"
+    },
+    "AI Safety Enforcer Agent": {
+      "status": "success",
+      "creation_time": 7.390975952148438e-05,
+      "agent_type": "Agent",
+      "model": "gemini-2.0-flash-latest"
+    },
+    "Ideation & Creative Thinking Agent": {
+      "status": "success",
+      "creation_time": 0.00010967254638671875,
+      "agent_type": "Agent",
+      "model": "gemini-2.0-flash-latest"
+    },
+    "Performance Optimization Agent": {
+      "status": "success",
+      "creation_time": 7.653236389160156e-05,
+      "agent_type": "Agent",
+      "model": "gemini-2.0-flash-latest"
+    },
+    "Real-Time Responsiveness Agent": {
+      "status": "success",
+      "creation_time": 6.628036499023438e-05,
+      "agent_type": "Agent",
+      "model": "gemini-2.0-flash-latest"
+    },
+    "Feedback Loop Manager Agent": {
+      "status": "success",
+      "creation_time": 8.0108642578125e-05,
+      "agent_type": "Agent",
+      "model": "gemini-2.0-flash-latest"
+    },
+    "Multi-Agent Collaboration Router": {
+      "status": "success",
+      "creation_time": 0.0008027553558349609,
+      "agent_type": "ParallelAgent",
+      "model": ""
+    }
+  },
+  "tool_availability": {
+    "Goal Planner Agent": {
+      "required": 4,
+      "available": 4,
+      "missing": []
+    },
+    "Reasoning Engine Agent": {
+      "required": 4,
+      "available": 4,
+      "missing": []
+    },
+    "Memory & Recall Agent": {
+      "required": 4,
+      "available": 4,
+      "missing": []
+    },
+    "Critical Evaluation Agent": {
+      "required": 4,
+      "available": 4,
+      "missing": []
+    },
+    "Adaptive Learning Agent": {
+      "required": 4,
+      "available": 4,
+      "missing": []
+    },
+    "Debugging & Diagnostics Agent": {
+      "required": 4,
+      "available": 4,
+      "missing": []
+    },
+    "Abstraction & Simplification Agent": {
+      "required": 4,
+      "available": 4,
+      "missing": []
+    },
+    "Task Executor Agent": {
+      "required": 4,
+      "available": 4,
+      "missing": []
+    },
+    "Observability & Monitoring Agent": {
+      "required": 4,
+      "available": 4,
+      "missing": []
+    },
+    "Security & Compliance Agent": {
+      "required": 4,
+      "available": 4,
+      "missing": []
+    },
+    "Interaction Manager Agent": {
+      "required": 4,
+      "available": 4,
+      "missing": []
+    },
+    "Report Generation Agent": {
+      "required": 4,
+      "available": 4,
+      "missing": []
+    },
+    "Workflow Orchestration Agent": {
+      "required": 4,
+      "available": 4,
+      "missing": []
+    },
+    "Data Retrieval Specialist Agent": {
+      "required": 4,
+      "available": 4,
+      "missing": []
+    },
+    "Decision Support Agent": {
+      "required": 4,
+      "available": 4,
+      "missing": []
+    },
+    "Quality Assurance Agent": {
+      "required": 4,
+      "available": 4,
+      "missing": []
+    },
+    "User Profiling & Personalization Agent": {
+      "required": 4,
+      "available": 4,
+      "missing": []
+    },
+    "Scheduler & Habit Formation Agent": {
+      "required": 4,
+      "available": 4,
+      "missing": []
+    },
+    "AI Safety Enforcer Agent": {
+      "required": 4,
+      "available": 4,
+      "missing": []
+    },
+    "Ideation & Creative Thinking Agent": {
+      "required": 4,
+      "available": 4,
+      "missing": []
+    },
+    "Performance Optimization Agent": {
+      "required": 4,
+      "available": 4,
+      "missing": []
+    },
+    "Real-Time Responsiveness Agent": {
+      "required": 4,
+      "available": 4,
+      "missing": []
+    },
+    "Feedback Loop Manager Agent": {
+      "required": 4,
+      "available": 4,
+      "missing": []
+    },
+    "Multi-Agent Collaboration Router": {
+      "required": 4,
+      "available": 4,
+      "missing": []
+    }
+  },
+  "model_assignment": {
+    "test_passed": true
+  },
+  "sub_agent_creation": {
+    "Task Executor Agent": {
+      "status": "success",
+      "expected": 2,
+      "actual": 2
+    },
+    "Workflow Orchestration Agent": {
+      "status": "success",
+      "expected": 2,
+      "actual": 2
+    },
+    "Multi-Agent Collaboration Router": {
+      "status": "success",
+      "expected": 3,
+      "actual": 3
+    }
+  },
+  "performance_metrics": {
+    "agent_creation": {
+      "average": 0.00011675556500752766,
+      "min": 4.3392181396484375e-05,
+      "max": 0.0008027553558349609,
+      "total_agents": 24
+    },
+    "total_execution_time": 0.003210783004760742
+  },
+  "errors": []
+}

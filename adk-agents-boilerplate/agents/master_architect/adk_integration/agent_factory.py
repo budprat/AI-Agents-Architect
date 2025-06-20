@@ -11,6 +11,7 @@ from .adk_imports import (
     ADK_AVAILABLE, check_adk_availability
 )
 from .model_constants import DEFAULT_MODEL, get_model_for_complexity
+from .model_configuration import get_model_for_agent, optimize_model_selection
 from .tool_functions import get_tool_function, TOOL_FUNCTIONS
 from ..routing.agent_definitions_v2 import (
     AgentDefinition, UNIVERSAL_24_AGENTS, get_agent_by_id
@@ -88,10 +89,22 @@ class ADKAgentFactory:
         
         if agent_def.agent_type == "Agent":
             # Standard LLM agent
+            # Select optimal model for this agent
+            if agent_def.model:
+                # Use explicitly specified model
+                model = agent_def.model
+            else:
+                # Use intelligent model selection
+                model = get_model_for_agent(
+                    agent_name=agent_def.name,
+                    agent_category=agent_def.category if isinstance(agent_def.category, str) else agent_def.category.value,
+                    task_complexity=agent_def.complexity_weight
+                )
+            
             # Create agent with proper ADK constructor pattern
             agent = Agent(
                 name=agent_name,
-                model=agent_def.model or DEFAULT_MODEL,
+                model=model,
                 instruction=agent_def.instruction,
                 description=agent_def.description,
                 tools=tools,
@@ -106,9 +119,15 @@ class ADKAgentFactory:
             # Sequential execution agent
             if not sub_agents:
                 # If no sub-agents, create as regular agent with tools
+                # Select optimal model
+                model = agent_def.model or get_model_for_agent(
+                    agent_name=agent_def.name,
+                    agent_category=agent_def.category if isinstance(agent_def.category, str) else agent_def.category.value,
+                    task_complexity=agent_def.complexity_weight
+                )
                 agent = Agent(
                     name=agent_name,
-                    model=agent_def.model or DEFAULT_MODEL,
+                    model=model,
                     instruction=agent_def.instruction,
                     description=agent_def.description,
                     tools=tools,
@@ -125,9 +144,15 @@ class ADKAgentFactory:
             # Parallel execution agent
             if not sub_agents:
                 logger.warning(f"ParallelAgent {agent_def.name} has no sub-agents, creating as regular Agent")
+                # Select optimal model
+                model = agent_def.model or get_model_for_agent(
+                    agent_name=agent_def.name,
+                    agent_category=agent_def.category if isinstance(agent_def.category, str) else agent_def.category.value,
+                    task_complexity=agent_def.complexity_weight
+                )
                 agent = Agent(
                     name=agent_name,
-                    model=agent_def.model or DEFAULT_MODEL,
+                    model=model,
                     instruction=agent_def.instruction,
                     description=agent_def.description,
                     tools=tools,
@@ -144,9 +169,15 @@ class ADKAgentFactory:
             # Loop execution agent
             if not sub_agents:
                 logger.warning(f"LoopAgent {agent_def.name} has no sub-agents, creating as regular Agent")
+                # Select optimal model
+                model = agent_def.model or get_model_for_agent(
+                    agent_name=agent_def.name,
+                    agent_category=agent_def.category if isinstance(agent_def.category, str) else agent_def.category.value,
+                    task_complexity=agent_def.complexity_weight
+                )
                 agent = Agent(
                     name=agent_name,
-                    model=agent_def.model or DEFAULT_MODEL,
+                    model=model,
                     instruction=agent_def.instruction,
                     description=agent_def.description,
                     tools=tools,
