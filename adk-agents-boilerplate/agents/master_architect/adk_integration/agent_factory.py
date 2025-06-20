@@ -13,9 +13,11 @@ from .adk_imports import (
 from .model_constants import DEFAULT_MODEL, get_model_for_complexity
 from .model_configuration import get_model_for_agent, optimize_model_selection
 from .tool_functions import get_tool_function, TOOL_FUNCTIONS
+from .tool_mappings import get_tool_by_name
 from ..routing.agent_definitions_v2 import (
     AgentDefinition, UNIVERSAL_24_AGENTS, get_agent_by_id
 )
+from ..routing.agent_name_mappings import get_agent_by_name as get_agent_by_name_mapping
 
 logger = logging.getLogger(__name__)
 
@@ -50,10 +52,11 @@ class ADKAgentFactory:
             logger.debug(f"Returning cached agent: {agent_def.name}")
             return self._agent_cache[cache_key]
         
-        # Get tool functions
+        # Get tool functions (supports aliases)
         tools = []
         for tool_name in agent_def.tools:
-            tool_func = get_tool_function(tool_name)
+            # Try the enhanced tool lookup with alias support
+            tool_func = get_tool_by_name(tool_name)
             if tool_func:
                 tools.append(tool_func)
             else:
@@ -271,20 +274,20 @@ class ADKAgentFactory:
 
 # Convenience functions
 async def create_agent_by_name(name: str) -> Optional[Agent]:
-    """Create an agent by name.
+    """Create an agent by name (supports both simple and formal names).
     
     Args:
-        name: Agent name (case insensitive)
+        name: Agent name (case insensitive, can be simple or formal)
         
     Returns:
         ADK Agent instance or None
     """
-    name_lower = name.lower()
+    # Use the mapping function to find agent by name
+    agent_def = get_agent_by_name_mapping(name)
     
-    for agent_def in UNIVERSAL_24_AGENTS.values():
-        if agent_def.name.lower() == name_lower:
-            factory = ADKAgentFactory()
-            return await factory.create_agent(agent_def)
+    if agent_def:
+        factory = ADKAgentFactory()
+        return await factory.create_agent(agent_def)
     
     logger.warning(f"No agent found with name: {name}")
     return None

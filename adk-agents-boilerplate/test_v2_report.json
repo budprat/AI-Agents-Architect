@@ -1,7 +1,7 @@
 {
-  "passed": 17,
-  "failed": 9,
-  "skipped": 1,
+  "passed": 28,
+  "failed": 1,
+  "skipped": 0,
   "details": [
     {
       "name": "ADK imports",
@@ -34,57 +34,57 @@
       "error": ""
     },
     {
-      "name": "Model configuration test",
-      "status": "failed",
-      "message": "",
+      "name": "Usage tracking",
+      "status": "passed",
+      "message": "Tracked 0 models",
       "error": ""
     },
     {
-      "name": "Create calculator agent",
-      "status": "failed",
-      "message": "",
+      "name": "Create Goal Planner agent",
+      "status": "passed",
+      "message": "Created successfully",
       "error": ""
     },
     {
-      "name": "Create weather agent",
-      "status": "failed",
-      "message": "",
+      "name": "Create Reasoning Engine agent",
+      "status": "passed",
+      "message": "Created successfully",
       "error": ""
     },
     {
-      "name": "Create translator agent",
-      "status": "failed",
-      "message": "",
+      "name": "Create Memory Manager agent",
+      "status": "passed",
+      "message": "Created successfully",
       "error": ""
     },
     {
-      "name": "Create data_analyst agent",
-      "status": "failed",
-      "message": "",
+      "name": "Create Task Executor agent",
+      "status": "passed",
+      "message": "Created successfully",
       "error": ""
     },
     {
-      "name": "Create research_assistant agent",
-      "status": "failed",
-      "message": "",
+      "name": "Create Security Manager agent",
+      "status": "passed",
+      "message": "Created successfully",
       "error": ""
     },
     {
-      "name": "Create code_tutor agent",
-      "status": "failed",
-      "message": "",
+      "name": "Create Natural Language Interface agent",
+      "status": "passed",
+      "message": "Created successfully",
       "error": ""
     },
     {
-      "name": "Create notion agent",
-      "status": "failed",
-      "message": "",
+      "name": "Create Knowledge Manager agent",
+      "status": "passed",
+      "message": "Created successfully",
       "error": ""
     },
     {
-      "name": "Create router agent",
-      "status": "failed",
-      "message": "",
+      "name": "Create API Manager agent",
+      "status": "passed",
+      "message": "Created successfully",
       "error": ""
     },
     {
@@ -106,10 +106,22 @@
       "error": ""
     },
     {
-      "name": "Deep Research Pipeline",
-      "status": "skipped",
-      "message": "langgraph not installed",
+      "name": "Quick research",
+      "status": "passed",
+      "message": "Confidence: 90.00%",
       "error": ""
+    },
+    {
+      "name": "Research pipeline init",
+      "status": "passed",
+      "message": "",
+      "error": ""
+    },
+    {
+      "name": "Research pipeline",
+      "status": "failed",
+      "message": "",
+      "error": "cannot import name 'synthesize_sources' from 'agents.master_architect.adk_integration.tool_functions' (/workspaces/ai-architect/adk-agents-boilerplate/agents/master_architect/adk_integration/tool_functions.py)"
     },
     {
       "name": "Create optimizer",

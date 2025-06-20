@@ -1,0 +1,45 @@
+{
+  "use_cases": [
+    {
+      "name": "Web Application Development",
+      "status": "failed",
+      "error": "'LlmAgent' object has no attribute 'run'"
+    },
+    {
+      "name": "Data Analysis Pipeline",
+      "status": "failed",
+      "error": "'LlmAgent' object has no attribute 'run'"
+    }
+  ],
+  "demos": [
+    {
+      "name": "Multi-Agent ML Pipeline",
+      "status": "failed",
+      "error": "'ParallelAgent' object has no attribute 'run'"
+    },
+    {
+      "name": "Adaptive Workflow",
+      "status": "failed",
+      "error": "'LlmAgent' object has no attribute 'run'"
+    }
+  ],
+  "stress_tests": [
+    {
+      "name": "Concurrent Operations",
+      "status": "failed",
+      "error": "'LlmAgent' object has no attribute 'run'"
+    }
+  ],
+  "summary": {
+    "total_tests": 5,
+    "successful": 0,
+    "failed": 5,
+    "success_rate": 0.0,
+    "execution_time": 5.8443098068237305,
+    "categories": {
+      "use_cases": "0/2",
+      "demos": "0/2",
+      "stress_tests": "0/1"
+    }
+  }
+}

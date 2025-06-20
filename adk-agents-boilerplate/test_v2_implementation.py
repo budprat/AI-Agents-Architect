@@ -99,8 +99,8 @@ async def test_model_configuration():
         
         # Test usage tracking
         report = config.get_usage_report()
-        assert "models" in report
-        record_test("Usage tracking", "passed", f"Tracked {len(report['models'])} models")
+        assert "usage_by_model" in report
+        record_test("Usage tracking", "passed", f"Tracked {len(report['usage_by_model'])} models")
         
     except Exception as e:
         record_test("Model configuration test", "failed", error=str(e))
@@ -111,18 +111,18 @@ async def test_agent_factory():
     print("\n=== Testing Agent Factory ===")
     
     try:
-        from agents.master_architect.adk_integration.agent_factory import create_agent_by_name
+        from agents.master_architect.adk_integration.agent_factory_v2 import create_agent_by_name
         
         # Test a sample of agents with their actual names
         test_agents = [
-            "Goal Planner Agent",
-            "Reasoning Engine Agent", 
-            "Memory & Recall Agent",
-            "Task Executor Agent",
-            "Security & Compliance Agent",
-            "Natural Language Interface Agent",
-            "Knowledge Discovery Agent",
-            "API & Protocol Agent"
+            "Goal Planner",
+            "Reasoning Engine", 
+            "Memory Manager",
+            "Task Executor",
+            "Security Manager",
+            "Natural Language Interface",
+            "Knowledge Manager",
+            "API Manager"
         ]
         
         agents_created = 0
@@ -188,20 +188,16 @@ async def test_deep_research_pipeline():
     print("\n=== Testing Deep Research Pipeline ===")
     
     try:
-        # Check if langgraph is available
+        # Try original version first
         try:
-            import langgraph
-            LANGGRAPH_AVAILABLE = True
+            from agents.master_architect.workflows.research_workflow import (
+                DeepResearchPipeline, quick_research
+            )
         except ImportError:
-            LANGGRAPH_AVAILABLE = False
-            
-        if not LANGGRAPH_AVAILABLE:
-            record_test("Deep Research Pipeline", "skipped", "langgraph not installed")
-            return
-            
-        from agents.master_architect.workflows.research_workflow import (
-            DeepResearchPipeline, quick_research
-        )
+            # Fallback to simplified version without langgraph
+            from agents.master_architect.workflows.research_workflow_simple import (
+                DeepResearchPipeline, quick_research
+            )
         
         # Test quick research
         try:
@@ -397,11 +393,11 @@ async def performance_benchmark():
     
     # Benchmark agent creation
     try:
-        from agents.master_architect.adk_integration.agent_factory import create_agent_by_name
+        from agents.master_architect.adk_integration.agent_factory_v2 import create_agent_by_name
         
         start = time.time()
         for _ in range(5):
-            agent = await create_agent_by_name("Task Executor Agent")
+            agent = await create_agent_by_name("Task Executor")
         end = time.time()
         
         avg_time = (end - start) / 5

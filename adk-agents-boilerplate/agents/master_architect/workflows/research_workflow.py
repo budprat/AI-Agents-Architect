@@ -25,8 +25,12 @@ import operator
 from typing_extensions import Annotated
 
 from ..adk_integration.tool_functions import (
-    search_knowledge, search_web, extract_content,
-    generate_chart, create_dashboard, synthesize_findings
+    synthesize_sources,  # For research synthesis
+    create_dashboards,   # For dashboard creation
+    create_summary,      # For summarization
+    analyze_data,        # For data analysis
+    retrieve_memory,     # For knowledge retrieval
+    store_memory         # For storing research results
 )
 from ..adk_integration.adk_imports import LiteLlm
 
