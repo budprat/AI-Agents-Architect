@@ -1,0 +1,412 @@
+/* Custom CSS Styles for Agent Dashboard */
+
+/* Main layout and typography */
+.main-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    padding: 30px;
+    border-radius: 15px;
+    color: white;
+    text-align: center;
+    margin-bottom: 30px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+}
+
+.main-header h1 {
+    margin: 0;
+    font-size: 2.5rem;
+    font-weight: 700;
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.main-header p {
+    margin: 10px 0 0 0;
+    font-size: 1.2rem;
+    opacity: 0.9;
+}
+
+/* Agent cards */
+.agent-card {
+    background: linear-gradient(145deg, #ffffff 0%, #f8f9fa 100%);
+    padding: 25px;
+    border-radius: 12px;
+    border-left: 5px solid;
+    margin: 15px 0;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.agent-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+}
+
+.agent-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 60px;
+    height: 60px;
+    background: linear-gradient(45deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.3));
+    border-radius: 0 12px 0 60px;
+}
+
+.agent-card h4 {
+    margin: 0 0 15px 0;
+    color: #2c3e50;
+    font-size: 1.3rem;
+    font-weight: 600;
+}
+
+.agent-card p {
+    margin: 8px 0;
+    line-height: 1.5;
+}
+
+.agent-card strong {
+    color: #34495e;
+    font-weight: 600;
+}
+
+/* Metric cards */
+.metric-card {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    padding: 25px;
+    border-radius: 12px;
+    color: white;
+    text-align: center;
+    margin: 15px 0;
+    box-shadow: 0 6px 25px rgba(102, 126, 234, 0.3);
+    transition: all 0.3s ease;
+}
+
+.metric-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 35px rgba(102, 126, 234, 0.4);
+}
+
+.metric-card h3 {
+    margin: 0 0 10px 0;
+    font-size: 2.2rem;
+    font-weight: 700;
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.metric-card p {
+    margin: 0;
+    font-size: 1rem;
+    opacity: 0.9;
+}
+
+/* Status indicators */
+.status-success {
+    color: #27ae60;
+    font-weight: 600;
+}
+
+.status-warning {
+    color: #f39c12;
+    font-weight: 600;
+}
+
+.status-error {
+    color: #e74c3c;
+    font-weight: 600;
+}
+
+.status-pending {
+    color: #95a5a6;
+    font-weight: 600;
+}
+
+/* Message containers */
+.success-message {
+    background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+    border: 1px solid #b8dacc;
+    color: #155724;
+    padding: 15px 20px;
+    border-radius: 8px;
+    margin: 15px 0;
+    border-left: 4px solid #28a745;
+    box-shadow: 0 2px 10px rgba(40, 167, 69, 0.1);
+}
+
+.error-message {
+    background: linear-gradient(135deg, #f8d7da 0%, #f1aeb5 100%);
+    border: 1px solid #f5c6cb;
+    color: #721c24;
+    padding: 15px 20px;
+    border-radius: 8px;
+    margin: 15px 0;
+    border-left: 4px solid #dc3545;
+    box-shadow: 0 2px 10px rgba(220, 53, 69, 0.1);
+}
+
+.info-message {
+    background: linear-gradient(135deg, #d1ecf1 0%, #bee5eb 100%);
+    border: 1px solid #b8daff;
+    color: #0c5460;
+    padding: 15px 20px;
+    border-radius: 8px;
+    margin: 15px 0;
+    border-left: 4px solid #17a2b8;
+    box-shadow: 0 2px 10px rgba(23, 162, 184, 0.1);
+}
+
+.warning-message {
+    background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%);
+    border: 1px solid #ffeaa7;
+    color: #856404;
+    padding: 15px 20px;
+    border-radius: 8px;
+    margin: 15px 0;
+    border-left: 4px solid #ffc107;
+    box-shadow: 0 2px 10px rgba(255, 193, 7, 0.1);
+}
+
+/* Chat interface */
+.chat-container {
+    background: #f8f9fa;
+    border-radius: 12px;
+    padding: 20px;
+    margin: 20px 0;
+    max-height: 500px;
+    overflow-y: auto;
+    border: 1px solid #e9ecef;
+}
+
+.chat-message {
+    margin: 10px 0;
+    padding: 12px 16px;
+    border-radius: 18px;
+    max-width: 80%;
+    word-wrap: break-word;
+}
+
+.chat-message.user {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    margin-left: auto;
+    text-align: right;
+}
+
+.chat-message.agent {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    color: #2c3e50;
+    margin-right: auto;
+    border: 1px solid #dee2e6;
+}
+
+/* Progress indicators */
+.progress-container {
+    background: #f8f9fa;
+    border-radius: 10px;
+    padding: 4px;
+    margin: 10px 0;
+    border: 1px solid #e9ecef;
+}
+
+.progress-bar {
+    background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+    border-radius: 6px;
+    height: 8px;
+    transition: width 0.3s ease;
+}
+
+/* Sidebar styling */
+.sidebar .sidebar-content {
+    background: linear-gradient(180deg, #f8f9fa 0%, #ffffff 100%);
+    border-radius: 12px;
+    padding: 20px;
+    margin: 10px 0;
+}
+
+/* Button enhancements */
+.stButton > button {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 24px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+}
+
+.stButton > button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+}
+
+/* Table styling */
+.dataframe {
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+}
+
+.dataframe th {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    font-weight: 600;
+    padding: 12px;
+}
+
+.dataframe td {
+    padding: 10px 12px;
+    border-bottom: 1px solid #e9ecef;
+}
+
+.dataframe tr:hover {
+    background-color: #f8f9fa;
+}
+
+/* Charts and visualizations */
+.chart-container {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    margin: 20px 0;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    border: 1px solid #e9ecef;
+}
+
+/* Loading spinners */
+.loading-spinner {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border: 3px solid #f3f3f3;
+    border-top: 3px solid #667eea;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* Agent category colors */
+.category-planning { border-left-color: #FF6B6B; }
+.category-reasoning { border-left-color: #4ECDC4; }
+.category-memory { border-left-color: #45B7D1; }
+.category-evaluation { border-left-color: #96CEB4; }
+.category-learning { border-left-color: #FECA57; }
+.category-technical { border-left-color: #FF9FF3; }
+.category-execution { border-left-color: #5F27CD; }
+.category-monitoring { border-left-color: #00D2D3; }
+.category-security { border-left-color: #FF6B35; }
+.category-interface { border-left-color: #0ABDE3; }
+.category-output { border-left-color: #006BA6; }
+.category-orchestration { border-left-color: #F8B500; }
+.category-data { border-left-color: #78E08F; }
+.category-decision { border-left-color: #B71C1C; }
+.category-quality { border-left-color: #27AE60; }
+.category-personalization { border-left-color: #E056FD; }
+.category-scheduling { border-left-color: #FF7675; }
+.category-safety { border-left-color: #6C5CE7; }
+.category-creative { border-left-color: #FDCB6E; }
+.category-optimization { border-left-color: #E17055; }
+.category-realtime { border-left-color: #00B894; }
+.category-feedback { border-left-color: #A29BFE; }
+.category-routing { border-left-color: #FD79A8; }
+
+/* Responsive design */
+@media (max-width: 768px) {
+    .main-header h1 {
+        font-size: 2rem;
+    }
+    
+    .main-header p {
+        font-size: 1rem;
+    }
+    
+    .agent-card {
+        padding: 20px;
+        margin: 10px 0;
+    }
+    
+    .metric-card {
+        padding: 20px;
+        margin: 10px 0;
+    }
+    
+    .metric-card h3 {
+        font-size: 1.8rem;
+    }
+    
+    .chat-message {
+        max-width: 95%;
+        padding: 10px 14px;
+    }
+}
+
+/* Dark mode support */
+@media (prefers-color-scheme: dark) {
+    .agent-card {
+        background: linear-gradient(145deg, #2c3e50 0%, #34495e 100%);
+        color: #ecf0f1;
+    }
+    
+    .agent-card h4 {
+        color: #ecf0f1;
+    }
+    
+    .chat-container {
+        background: #2c3e50;
+        border-color: #34495e;
+    }
+    
+    .chat-message.agent {
+        background: linear-gradient(135deg, #34495e 0%, #2c3e50 100%);
+        color: #ecf0f1;
+        border-color: #495057;
+    }
+    
+    .chart-container {
+        background: #2c3e50;
+        border-color: #34495e;
+    }
+}
+
+/* Animation utilities */
+.fade-in {
+    animation: fadeIn 0.5s ease-in;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.slide-in {
+    animation: slideIn 0.3s ease-out;
+}
+
+@keyframes slideIn {
+    from { transform: translateX(-20px); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+}
+
+/* Utility classes */
+.text-center { text-align: center; }
+.text-left { text-align: left; }
+.text-right { text-align: right; }
+
+.mt-1 { margin-top: 0.25rem; }
+.mt-2 { margin-top: 0.5rem; }
+.mt-3 { margin-top: 1rem; }
+.mt-4 { margin-top: 1.5rem; }
+
+.mb-1 { margin-bottom: 0.25rem; }
+.mb-2 { margin-bottom: 0.5rem; }
+.mb-3 { margin-bottom: 1rem; }
+.mb-4 { margin-bottom: 1.5rem; }
+
+.p-1 { padding: 0.25rem; }
+.p-2 { padding: 0.5rem; }
+.p-3 { padding: 1rem; }
+.p-4 { padding: 1.5rem; }

@@ -1,0 +1,148 @@
+{
+  "agent_categories": {
+    "planning": ["Goal Planner Agent"],
+    "reasoning": ["Reasoning Engine Agent"],
+    "memory": ["Memory & Recall Agent"],
+    "evaluation": ["Critical Evaluation Agent"],
+    "learning": ["Adaptive Learning Agent"],
+    "technical": ["Debugging & Diagnostics Agent", "Abstraction & Simplification Agent"],
+    "execution": ["Task Executor Agent"],
+    "monitoring": ["Observability & Monitoring Agent"],
+    "security": ["Security & Compliance Agent"],
+    "interface": ["Interaction Manager Agent"],
+    "output": ["Report Generation Agent"],
+    "orchestration": ["Workflow Orchestration Agent"],
+    "data": ["Data Retrieval Specialist Agent"],
+    "decision": ["Decision Support Agent"],
+    "quality": ["Quality Assurance Agent"],
+    "personalization": ["User Profiling & Personalization Agent"],
+    "scheduling": ["Scheduler & Habit Formation Agent"],
+    "safety": ["AI Safety Enforcer Agent"],
+    "creative": ["Ideation & Creative Thinking Agent"],
+    "optimization": ["Performance Optimization Agent"],
+    "realtime": ["Real-Time Responsiveness Agent"],
+    "feedback": ["Feedback Loop Manager Agent"],
+    "routing": ["Multi-Agent Collaboration Router"]
+  },
+  "sample_workflows": {
+    "product_development": {
+      "description": "Complete product development workflow",
+      "agents": [
+        "Goal Planner Agent",
+        "Ideation & Creative Thinking Agent",
+        "Decision Support Agent",
+        "Task Executor Agent",
+        "Quality Assurance Agent",
+        "Performance Optimization Agent"
+      ],
+      "steps": [
+        "Plan product roadmap and milestones",
+        "Generate innovative feature ideas",
+        "Evaluate and select best features",
+        "Execute development tasks",
+        "Test and validate quality",
+        "Optimize performance"
+      ]
+    },
+    "customer_support": {
+      "description": "Intelligent customer support system",
+      "agents": [
+        "Interaction Manager Agent",
+        "Memory & Recall Agent",
+        "Reasoning Engine Agent",
+        "Decision Support Agent",
+        "User Profiling & Personalization Agent",
+        "Feedback Loop Manager Agent"
+      ],
+      "steps": [
+        "Handle customer interactions naturally",
+        "Retrieve relevant customer history",
+        "Analyze customer issue patterns",
+        "Recommend optimal solutions",
+        "Personalize support experience",
+        "Collect and analyze feedback"
+      ]
+    },
+    "system_monitoring": {
+      "description": "Comprehensive system monitoring and optimization",
+      "agents": [
+        "Observability & Monitoring Agent",
+        "Performance Optimization Agent",
+        "Security & Compliance Agent",
+        "Debugging & Diagnostics Agent",
+        "Report Generation Agent",
+        "AI Safety Enforcer Agent"
+      ],
+      "steps": [
+        "Monitor system health and metrics",
+        "Optimize system performance",
+        "Ensure security and compliance",
+        "Diagnose and fix issues",
+        "Generate monitoring reports",
+        "Enforce safety guidelines"
+      ]
+    },
+    "data_analysis": {
+      "description": "End-to-end data analysis pipeline",
+      "agents": [
+        "Data Retrieval Specialist Agent",
+        "Reasoning Engine Agent",
+        "Critical Evaluation Agent",
+        "Report Generation Agent",
+        "Decision Support Agent",
+        "Adaptive Learning Agent"
+      ],
+      "steps": [
+        "Retrieve and process data",
+        "Analyze patterns and trends",
+        "Evaluate data quality and insights",
+        "Generate comprehensive reports",
+        "Support data-driven decisions",
+        "Learn from analysis outcomes"
+      ]
+    }
+  },
+  "complexity_levels": {
+    "simple": {
+      "description": "Basic single-agent tasks",
+      "examples": [
+        "Calculate simple metrics",
+        "Generate basic report",
+        "Monitor single system component"
+      ]
+    },
+    "moderate": {
+      "description": "Multi-step tasks requiring 2-3 agents",
+      "examples": [
+        "Analyze customer feedback and generate action plan",
+        "Debug system issue and optimize performance",
+        "Create personalized user experience"
+      ]
+    },
+    "complex": {
+      "description": "Comprehensive workflows involving 4+ agents",
+      "examples": [
+        "Complete product development lifecycle",
+        "Enterprise system monitoring and optimization",
+        "Advanced data science pipeline"
+      ]
+    }
+  },
+  "agent_capabilities": {
+    "Goal Planner Agent": {
+      "core_functions": ["goal_decomposition", "strategic_planning", "milestone_tracking"],
+      "output_formats": ["roadmaps", "task_lists", "timelines"],
+      "integration_points": ["project_management", "task_execution"]
+    },
+    "Reasoning Engine Agent": {
+      "core_functions": ["logical_analysis", "pattern_recognition", "hypothesis_generation"],
+      "output_formats": ["analysis_reports", "recommendations", "insights"],
+      "integration_points": ["decision_support", "data_analysis"]
+    },
+    "Memory & Recall Agent": {
+      "core_functions": ["knowledge_storage", "context_retrieval", "memory_management"],
+      "output_formats": ["context_summaries", "knowledge_graphs", "memory_maps"],
+      "integration_points": ["all_agents", "conversation_management"]
+    }
+  }
+}

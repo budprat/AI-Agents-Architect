@@ -1,0 +1,264 @@
+# Streamlit Dashboard Configuration
+
+# Application settings
+app:
+  title: "Master Architect V2.0 - Agent Dashboard"
+  description: "Interactive web interface for 24 Universal Agents"
+  version: "2.0.0"
+  author: "Master Architect System"
+  
+# UI Configuration
+ui:
+  theme: "light"  # light, dark, auto
+  layout: "wide"  # centered, wide
+  sidebar_state: "expanded"  # expanded, collapsed, auto
+  
+  # Color scheme
+  colors:
+    primary: "#667eea"
+    secondary: "#764ba2"
+    success: "#27ae60"
+    warning: "#f39c12"
+    error: "#e74c3c"
+    info: "#17a2b8"
+  
+  # Chart configuration
+  charts:
+    height: 400
+    theme: "plotly_white"
+    color_sequence: ["#667eea", "#764ba2", "#FF6B6B", "#4ECDC4", "#45B7D1"]
+
+# Agent Configuration
+agents:
+  # Total number of agents
+  total_count: 24
+  
+  # Default timeout for agent operations (seconds)
+  default_timeout: 30
+  
+  # Performance thresholds
+  performance:
+    slow_threshold: 2.0  # seconds
+    critical_threshold: 5.0  # seconds
+    
+  # Categories and their priorities
+  categories:
+    planning: 1
+    reasoning: 2
+    memory: 3
+    evaluation: 4
+    learning: 5
+    technical: 6
+    execution: 7
+    monitoring: 8
+    security: 9
+    interface: 10
+    output: 11
+    orchestration: 12
+    data: 13
+    decision: 14
+    quality: 15
+    personalization: 16
+    scheduling: 17
+    safety: 18
+    creative: 19
+    optimization: 20
+    realtime: 21
+    feedback: 22
+    routing: 23
+
+# Dashboard pages configuration
+pages:
+  dashboard:
+    enabled: true
+    default_view: "overview"
+    refresh_interval: 30  # seconds
+    
+  agent_explorer:
+    enabled: true
+    show_details: true
+    enable_custom_tasks: true
+    
+  chat_interface:
+    enabled: true
+    max_history: 100
+    auto_scroll: true
+    
+  performance_metrics:
+    enabled: true
+    real_time_updates: true
+    export_formats: ["json", "csv", "excel"]
+    
+  system_status:
+    enabled: true
+    show_diagnostics: true
+    health_checks: true
+
+# Performance monitoring
+monitoring:
+  # Enable real-time metrics collection
+  real_time: true
+  
+  # Metrics retention (hours)
+  retention_hours: 168  # 7 days
+  
+  # Collection intervals
+  intervals:
+    health_check: 60  # seconds
+    metrics_update: 30  # seconds
+    cleanup: 3600  # seconds (1 hour)
+  
+  # Alert thresholds
+  alerts:
+    success_rate_threshold: 80  # percentage
+    avg_response_time_threshold: 3.0  # seconds
+    error_rate_threshold: 10  # percentage
+
+# Data export settings
+export:
+  # Supported formats
+  formats:
+    - "json"
+    - "csv"
+    - "excel"
+    - "html"
+  
+  # Default export settings
+  default_format: "json"
+  include_metadata: true
+  compress: false
+  
+  # File naming convention
+  filename_template: "agent_metrics_{timestamp}"
+  timestamp_format: "%Y%m%d_%H%M%S"
+
+# Chat interface settings
+chat:
+  # Maximum message length
+  max_message_length: 1000
+  
+  # Response timeout
+  response_timeout: 15  # seconds
+  
+  # Enable/disable features
+  features:
+    message_history: true
+    agent_switching: true
+    custom_tasks: true
+    export_conversation: true
+  
+  # Default messages
+  welcome_message: "Welcome to the Agent Chat Interface! Select an agent and start chatting."
+  error_message: "Sorry, I encountered an error. Please try again."
+
+# Security settings
+security:
+  # Enable/disable features
+  enable_input_validation: true
+  enable_output_sanitization: true
+  
+  # Input limits
+  max_input_length: 5000
+  max_file_size: 10485760  # 10MB
+  
+  # Allowed file types for upload
+  allowed_file_types:
+    - ".json"
+    - ".csv"
+    - ".txt"
+    - ".yaml"
+    - ".yml"
+
+# Logging configuration
+logging:
+  level: "INFO"  # DEBUG, INFO, WARNING, ERROR, CRITICAL
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  
+  # Log to file
+  file_logging: true
+  log_file: "dashboard.log"
+  max_file_size: 10485760  # 10MB
+  backup_count: 5
+
+# Development settings
+development:
+  debug_mode: false
+  show_stack_traces: false
+  enable_profiling: false
+  
+  # Mock data for testing
+  use_mock_data: false
+  mock_agent_count: 24
+  mock_success_rate: 85
+
+# API settings (for future extensions)
+api:
+  base_url: "http://localhost:8000"
+  timeout: 30
+  retry_attempts: 3
+  retry_delay: 1  # seconds
+  
+  # Authentication (if needed)
+  auth:
+    enabled: false
+    type: "api_key"  # api_key, oauth, basic
+    
+# Cache settings
+cache:
+  # Enable caching
+  enabled: true
+  
+  # Cache TTL (seconds)
+  default_ttl: 300  # 5 minutes
+  
+  # Cache size limits
+  max_size: 1000  # number of items
+  
+  # Cache types
+  types:
+    agent_data: 3600  # 1 hour
+    metrics: 300     # 5 minutes
+    charts: 600      # 10 minutes
+
+# Notification settings
+notifications:
+  # Enable notifications
+  enabled: true
+  
+  # Notification types
+  types:
+    success: true
+    warning: true
+    error: true
+    info: true
+  
+  # Display settings
+  position: "top-right"  # top-right, top-left, bottom-right, bottom-left
+  duration: 3000  # milliseconds
+  max_notifications: 5
+
+# Accessibility settings
+accessibility:
+  # High contrast mode
+  high_contrast: false
+  
+  # Font size multiplier
+  font_size_multiplier: 1.0
+  
+  # Screen reader support
+  screen_reader_support: true
+  
+  # Keyboard navigation
+  keyboard_navigation: true
+
+# Experimental features
+experimental:
+  # Enable experimental features
+  enabled: false
+  
+  # Feature flags
+  features:
+    advanced_analytics: false
+    ai_insights: false
+    predictive_monitoring: false
+    collaborative_features: false

@@ -1,0 +1,247 @@
+{
+  "test_session": {
+    "timestamp": "2025-06-20T18:16:28.645144",
+    "version": "2.0.0",
+    "test_environment": "CLI"
+  },
+  "import_tests": {
+    "core_imports": {
+      "status": "PASS",
+      "details": "All modules available"
+    },
+    "agent_factory": {
+      "status": "PASS",
+      "condition": true
+    },
+    "research_pipeline": {
+      "status": "PASS",
+      "condition": true
+    },
+    "dspy_optimizer": {
+      "status": "PASS",
+      "condition": true
+    },
+    "agent_definitions": {
+      "status": "PASS",
+      "condition": true
+    },
+    "agent_aliases": {
+      "status": "PASS",
+      "condition": true
+    }
+  },
+  "agent_tests": {
+    "alias_calculator": {
+      "status": "PASS",
+      "mapped_to": "Goal Planner Agent"
+    },
+    "alias_weather": {
+      "status": "PASS",
+      "mapped_to": "Interaction Manager Agent"
+    },
+    "alias_translator": {
+      "status": "PASS",
+      "mapped_to": "Task Executor Agent"
+    },
+    "alias_data_analyst": {
+      "status": "PASS",
+      "mapped_to": "Data Retrieval Specialist Agent"
+    },
+    "alias_router": {
+      "status": "PASS",
+      "mapped_to": "Multi-Agent Collaboration Router"
+    },
+    "formal_goal_planner_agent": {
+      "status": "PASS"
+    },
+    "formal_reasoning_engine_agent": {
+      "status": "PASS"
+    },
+    "formal_memory_&_recall_agent": {
+      "status": "PASS"
+    },
+    "creation_by_alias": {
+      "status": "PASS",
+      "execution_time": 0.00020170211791992188,
+      "input": "calculator"
+    },
+    "creation_by_formal_name": {
+      "status": "PASS",
+      "execution_time": 9.298324584960938e-06,
+      "input": "Goal Planner Agent"
+    },
+    "creation_by_id": {
+      "status": "PASS",
+      "execution_time": 3.814697265625e-06,
+      "input": 1
+    },
+    "agent_1": {
+      "status": "PASS",
+      "name": "Goal Planner Agent",
+      "execution_time": 1.6689300537109375e-06
+    },
+    "agent_2": {
+      "status": "PASS",
+      "name": "Reasoning Engine Agent",
+      "execution_time": 2.6464462280273438e-05
+    },
+    "agent_3": {
+      "status": "PASS",
+      "name": "Memory & Recall Agent",
+      "execution_time": 4.124641418457031e-05
+    },
+    "agent_4": {
+      "status": "PASS",
+      "name": "Critical Evaluation Agent",
+      "execution_time": 1.7404556274414062e-05
+    },
+    "agent_5": {
+      "status": "PASS",
+      "name": "Adaptive Learning Agent",
+      "execution_time": 1.4781951904296875e-05
+    },
+    "agent_6": {
+      "status": "PASS",
+      "name": "Debugging & Diagnostics Agent",
+      "execution_time": 1.8835067749023438e-05
+    },
+    "agent_7": {
+      "status": "PASS",
+      "name": "Abstraction & Simplification Agent",
+      "execution_time": 1.3828277587890625e-05
+    },
+    "agent_8": {
+      "status": "PASS",
+      "name": "Task Executor Agent",
+      "execution_time": 0.0002231597900390625
+    },
+    "agent_9": {
+      "status": "PASS",
+      "name": "Observability & Monitoring Agent",
+      "execution_time": 2.002716064453125e-05
+    },
+    "agent_10": {
+      "status": "PASS",
+      "name": "Security & Compliance Agent",
+      "execution_time": 1.5735626220703125e-05
+    },
+    "agent_11": {
+      "status": "PASS",
+      "name": "Interaction Manager Agent",
+      "execution_time": 1.8358230590820312e-05
+    },
+    "agent_12": {
+      "status": "PASS",
+      "name": "Report Generation Agent",
+      "execution_time": 1.5020370483398438e-05
+    },
+    "agent_13": {
+      "status": "PASS",
+      "name": "Workflow Orchestration Agent",
+      "execution_time": 8.726119995117188e-05
+    },
+    "agent_14": {
+      "status": "PASS",
+      "name": "Data Retrieval Specialist Agent",
+      "execution_time": 1.5497207641601562e-05
+    },
+    "agent_15": {
+      "status": "PASS",
+      "name": "Decision Support Agent",
+      "execution_time": 1.7404556274414062e-05
+    },
+    "agent_16": {
+      "status": "PASS",
+      "name": "Quality Assurance Agent",
+      "execution_time": 1.3589859008789062e-05
+    },
+    "agent_17": {
+      "status": "PASS",
+      "name": "User Profiling & Personalization Agent",
+      "execution_time": 1.6927719116210938e-05
+    },
+    "agent_18": {
+      "status": "PASS",
+      "name": "Scheduler & Habit Formation Agent",
+      "execution_time": 1.621246337890625e-05
+    },
+    "agent_19": {
+      "status": "PASS",
+      "name": "AI Safety Enforcer Agent",
+      "execution_time": 1.239776611328125e-05
+    },
+    "agent_20": {
+      "status": "PASS",
+      "name": "Ideation & Creative Thinking Agent",
+      "execution_time": 1.239776611328125e-05
+    },
+    "agent_21": {
+      "status": "PASS",
+      "name": "Performance Optimization Agent",
+      "execution_time": 1.2159347534179688e-05
+    },
+    "agent_22": {
+      "status": "PASS",
+      "name": "Real-Time Responsiveness Agent",
+      "execution_time": 1.33514404296875e-05
+    },
+    "agent_23": {
+      "status": "PASS",
+      "name": "Feedback Loop Manager Agent",
+      "execution_time": 1.2636184692382812e-05
+    },
+    "agent_24": {
+      "status": "PASS",
+      "name": "Multi-Agent Collaboration Router",
+      "execution_time": 0.0001373291015625
+    },
+    "summary": {
+      "total_agents": 24,
+      "successful": 24,
+      "success_rate": 100.0,
+      "average_time": 3.3070643742879234e-05
+    }
+  },
+  "integration_tests": {
+    "cli_demo": {
+      "demo_file_exists": true,
+      "utils_file_exists": true
+    },
+    "streamlit_dashboard": {
+      "dashboard_file_exists": true,
+      "streamlit_available": true
+    }
+  },
+  "performance_tests": {
+    "metrics_collected": 5,
+    "total_test_time": 0.05061054229736328,
+    "average_operation_time": 0.010114288330078125,
+    "success_rate": 100.0
+  },
+  "workflow_tests": {
+    "deep_research_pipeline": {
+      "status": "PASS",
+      "features_tested": [
+        "initialization",
+        "configuration",
+        "cache"
+      ]
+    },
+    "dspy_optimization": {
+      "status": "PASS",
+      "available_optimizers": [
+        "mipro_v2",
+        "bootstrap_few_shot",
+        "knn_few_shot"
+      ]
+    }
+  },
+  "summary": {
+    "total_tests": 43,
+    "passed_tests": 43,
+    "failed_tests": 0,
+    "success_rate": 100.0,
+    "overall_status": "EXCELLENT",
+    "test_completion_time": "2025-06-20T18:16:35.992430"
+  }
+}
