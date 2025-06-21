@@ -208,7 +208,7 @@ class ConversationToneManager:
                 "Let's explore your options together to build confidence.",
                 "We can work through any concerns you have."
             ]
-        ]
+        }
     
     def _load_tone_modifiers(self) -> Dict[ConversationTone, Dict[str, Any]]:
         """Load tone-specific modifications for responses"""

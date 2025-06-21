@@ -1,0 +1,19 @@
+[theme]
+base = "light"
+primaryColor = "#667eea"
+backgroundColor = "#f5f7fa"
+secondaryBackgroundColor = "#ffffff"
+textColor = "#262730"
+font = "sans serif"
+
+[server]
+port = 8502
+address = "localhost"
+headless = true
+runOnSave = true
+
+[browser]
+gatherUsageStats = false
+
+[runner]
+fastReruns = true

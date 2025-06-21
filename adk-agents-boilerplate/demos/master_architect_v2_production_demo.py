@@ -23,12 +23,25 @@ sys.path.append(str(Path(__file__).parent.parent))
 # Import ALL Master Architect V2.0 components
 try:
     # Core V2.0 Components
-    from conversation_tone_manager import ConversationToneManager, ToneType, EmotionalState
-    from agent_recommendation_simulation import AgentRecommendationSimulation
+    from conversation_tone_manager import ConversationToneManager, ConversationTone as ToneType, EmotionalContext
+    from agent_recommendation_sync_wrapper import AgentRecommendationSync as AgentRecommendationSimulation
     from sacred_continuity_enforcement import SacredContinuityEnforcement
-    from enhanced_safety_ethical_scaffolding import EnhancedSafetyEthicalScaffolding, SafetyLevel
+    from safety_assessment_sync_wrapper import SafetyAssessmentSync as EnhancedSafetyEthicalScaffolding
+    from enhanced_safety_ethical_scaffolding import SafetyLevel
     from visual_conversation_progress_tracker import VisualConversationProgressTracker
-    from enhanced_output_format_engine import EnhancedOutputFormatEngine, OutputFormat
+    from output_format_sync_wrapper import OutputFormatSync as EnhancedOutputFormatEngine
+    from enhanced_output_format_engine import OutputFormat
+    
+    # Define EmotionalState if not available
+    from enum import Enum
+    class EmotionalState(Enum):
+        NEUTRAL = "neutral"
+        EXCITED = "excited"
+        CONFUSED = "confused"
+        FRUSTRATED = "frustrated"
+        ANXIOUS = "anxious"
+        CONFIDENT = "confident"
+        CURIOUS = "curious"
     
     # Master Architect components
     from agents.master_architect.architect_core_v2 import MasterArchitectAgentV2
@@ -456,9 +469,7 @@ def initialize_v2_components():
         st.session_state.v2_components['tone_manager'] = ConversationToneManager()
         st.session_state.v2_components['recommendation_engine'] = AgentRecommendationSimulation()
         st.session_state.v2_components['continuity_enforcer'] = SacredContinuityEnforcement()
-        st.session_state.v2_components['safety_scaffolding'] = EnhancedSafetyEthicalScaffolding(
-            safety_level=SafetyLevel.ENHANCED
-        )
+        st.session_state.v2_components['safety_scaffolding'] = EnhancedSafetyEthicalScaffolding()
         st.session_state.v2_components['progress_tracker'] = VisualConversationProgressTracker()
         st.session_state.v2_components['output_formatter'] = EnhancedOutputFormatEngine()
 
@@ -719,12 +730,12 @@ def show_emotional_intelligence_tab():
                 tone_manager = st.session_state.v2_components['tone_manager']
                 
                 # Analyze emotional state
-                emotional_state = tone_manager._analyze_emotional_state(test_text)
-                tone_type = tone_manager._select_tone_type(emotional_state)
-                adapted_response = tone_manager.adapt_tone(
+                emotional_state = tone_manager.analyze_emotional_context(test_text)
+                tone_type = tone_manager.select_tone(test_text, {'emotional_state': emotional_state})
+                # Use synchronous fallback adaptation
+                adapted_response = tone_manager._fallback_tone_adaptation(
                     "I understand your concern. Let me help simplify this for you.",
-                    tone_type,
-                    {"cultural_background": "neutral"}
+                    tone_type
                 )
                 
                 # Display results
@@ -802,10 +813,9 @@ def show_emotional_intelligence_tab():
         for user_type, message, tone in examples:
             with st.expander(f"{user_type}: \"{message}\""):
                 tone_manager = st.session_state.v2_components['tone_manager']
-                adapted = tone_manager.adapt_tone(
+                adapted = tone_manager._fallback_tone_adaptation(
                     "Let me help you with that.",
-                    tone,
-                    {"cultural_background": "neutral"}
+                    tone
                 )
                 st.write(f"**Adapted Response ({tone.value} tone):**")
                 st.write(adapted)
