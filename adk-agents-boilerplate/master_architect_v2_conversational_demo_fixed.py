@@ -296,9 +296,9 @@ def format_agent_recommendation(agent_info: Dict[str, Any], agent_def: Optional[
     
     return {
         'name': agent_def.name,
-        'category': agent_def.category.value,
+        'category': agent_def.category,  # Already a string due to use_enum_values
         'description': agent_def.description,
-        'emoji': CATEGORY_EMOJIS.get(agent_def.category.value, '🤖'),
+        'emoji': CATEGORY_EMOJIS.get(agent_def.category, '🤖'),
         'confidence': agent_info.get('confidence', 0.5),
         'matched_keywords': agent_info.get('reasoning', {}).get('keyword_matches', []),
         'suitability': agent_info.get('suitability_explanation', ''),
