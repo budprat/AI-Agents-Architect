@@ -1,0 +1,669 @@
+"""
+Master Architect V2.0 - Enhanced Conversational Demo
+This version uses the enhanced dispatcher with proper keyword matching
+"""
+
+import streamlit as st
+import asyncio
+import time
+import json
+from datetime import datetime
+from typing import Dict, List, Optional, Any, Tuple
+import plotly.graph_objects as go
+from pathlib import Path
+import sys
+
+# Add parent directory to path
+sys.path.append(str(Path(__file__).parent))
+
+# Import the ENHANCED agent dispatcher
+from enhanced_agent_dispatcher import EnhancedAgentDispatcher, get_enhanced_dispatcher
+from agent_recommendation_simulation import RecommendationTrigger
+
+# Import agent definitions for proper mapping
+from agents.master_architect.routing.agent_definitions_v2 import (
+    UNIVERSAL_24_AGENTS,
+    get_agents_by_keyword,
+    AgentDefinition
+)
+
+# Import V2.0 components (with error handling)
+try:
+    from conversation_tone_manager import ConversationToneManager, ConversationTone
+    from sacred_continuity_enforcement import SacredContinuityEnforcement
+    from visual_conversation_progress_tracker import VisualConversationProgressTracker
+    from enhanced_output_format_engine import OutputFormat
+except ImportError as e:
+    print(f"Warning: Some V2.0 components not available: {e}")
+    # Create minimal stubs
+    class ConversationToneManager:
+        def __init__(self): pass
+    class SacredContinuityEnforcement:
+        def __init__(self): pass
+    class VisualConversationProgressTracker:
+        def __init__(self): pass
+
+# Page config
+st.set_page_config(
+    page_title="Master Architect V2.0 - Enhanced Agent Builder",
+    page_icon="🏗️",
+    layout="wide"
+)
+
+# Custom CSS for conversational interface
+st.markdown("""
+<style>
+    .chat-message {
+        padding: 1.5rem;
+        border-radius: 15px;
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: flex-start;
+        gap: 1rem;
+        animation: fadeIn 0.5s ease;
+    }
+    
+    .user-message {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        margin-left: 20%;
+    }
+    
+    .architect-message {
+        background: #f7f7f7;
+        border: 2px solid #667eea;
+        margin-right: 20%;
+    }
+    
+    .message-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        background: white;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    .progress-indicator {
+        background: white;
+        padding: 20px;
+        border-radius: 15px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        margin-bottom: 20px;
+    }
+    
+    .agent-card {
+        background: white;
+        padding: 20px;
+        border-radius: 15px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        margin-bottom: 15px;
+        transition: all 0.3s ease;
+        border: 2px solid transparent;
+    }
+    
+    .agent-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+        border-color: #667eea;
+    }
+    
+    .keyword-match {
+        background: #667eea;
+        color: white;
+        padding: 2px 8px;
+        border-radius: 12px;
+        font-size: 0.8em;
+        margin: 2px;
+        display: inline-block;
+    }
+    
+    .confidence-bar {
+        background: #e0e0e0;
+        height: 8px;
+        border-radius: 4px;
+        overflow: hidden;
+        margin: 10px 0;
+    }
+    
+    .confidence-fill {
+        background: linear-gradient(90deg, #667eea, #764ba2);
+        height: 100%;
+        transition: width 0.5s ease;
+    }
+    
+    .emotional-indicator {
+        font-size: 0.8em;
+        padding: 5px 10px;
+        border-radius: 20px;
+        margin-top: 10px;
+        display: inline-block;
+    }
+    
+    .emotional-indicator.positive {
+        background: #d4edda;
+        color: #155724;
+    }
+    
+    .emotional-indicator.negative {
+        background: #f8d7da;
+        color: #721c24;
+    }
+    
+    .emotional-indicator.neutral {
+        background: #e2e3e5;
+        color: #383d41;
+    }
+    
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+</style>
+""", unsafe_allow_html=True)
+
+# Initialize session state
+if 'conversation_state' not in st.session_state:
+    st.session_state.conversation_state = {
+        'stage': 'greeting',  # greeting, understanding, recommending, refining, building
+        'messages': [],
+        'user_requirements': {},
+        'recommended_agents': [],
+        'selected_agents': [],
+        'emotional_state': 'neutral',
+        'locked_decisions': [],
+        'agent_spec': {},
+        'progress': 0,
+        'dispatch_results': [],
+        'analysis_history': [],
+        'keyword_matches': []  # Track all keyword matches
+    }
+
+if 'dispatcher' not in st.session_state:
+    # Use the ENHANCED dispatcher
+    st.session_state.dispatcher = get_enhanced_dispatcher()
+    st.session_state.tone_manager = ConversationToneManager()
+    st.session_state.continuity = SacredContinuityEnforcement()
+    st.session_state.progress_tracker = VisualConversationProgressTracker()
+
+# Agent emoji mapping based on categories
+CATEGORY_EMOJIS = {
+    "planning": "🎯",
+    "reasoning": "🧠",
+    "memory": "💾",
+    "decision": "🤔",
+    "execution": "⚡",
+    "monitoring": "📊",
+    "security": "🛡️",
+    "interface": "💬",
+    "learning": "📚",
+    "optimization": "⚙️",
+    "collaboration": "🤝"
+}
+
+def get_emotional_state(text: str) -> str:
+    """Enhanced emotion detection"""
+    text_lower = text.lower()
+    
+    positive_words = ['excited', 'amazing', 'great', 'love', 'wonderful', 'perfect', 'excellent']
+    negative_words = ['frustrated', 'confused', 'difficult', 'hard', 'annoying', 'stuck', 'problem']
+    
+    positive_count = sum(1 for word in positive_words if word in text_lower)
+    negative_count = sum(1 for word in negative_words if word in text_lower)
+    
+    if positive_count > negative_count:
+        return 'positive'
+    elif negative_count > positive_count:
+        return 'negative'
+    return 'neutral'
+
+def add_message(role: str, content: str, emotional_state: Optional[str] = None, metadata: Optional[Dict] = None):
+    """Add a message to the conversation"""
+    message = {
+        'role': role,
+        'content': content,
+        'timestamp': datetime.now().isoformat(),
+        'emotional_state': emotional_state or st.session_state.conversation_state['emotional_state'],
+        'metadata': metadata or {}
+    }
+    st.session_state.conversation_state['messages'].append(message)
+
+async def dispatch_user_request(user_input: str, context: Dict[str, Any]) -> Dict[str, Any]:
+    """Use the enhanced dispatcher to process user request"""
+    dispatcher = st.session_state.dispatcher
+    
+    # Add conversation context
+    enhanced_context = {
+        **context,
+        'conversation_stage': st.session_state.conversation_state['stage'],
+        'previous_messages': st.session_state.conversation_state['messages'][-5:],
+        'user_expertise': 'general',
+        'session_duration': len(st.session_state.conversation_state['messages'])
+    }
+    
+    # Dispatch the request
+    dispatch_result = await dispatcher.dispatch_request(
+        prompt=user_input,
+        context=enhanced_context,
+        trigger=RecommendationTrigger.CONVERSATION_COMPLETE
+    )
+    
+    # Store dispatch result
+    st.session_state.conversation_state['dispatch_results'].append(dispatch_result)
+    
+    # Extract keyword matches
+    if 'selected_agents' in dispatch_result:
+        for agent in dispatch_result['selected_agents']:
+            if 'reasoning' in agent and 'keyword_matches' in agent['reasoning']:
+                st.session_state.conversation_state['keyword_matches'].extend(
+                    agent['reasoning']['keyword_matches']
+                )
+    
+    return dispatch_result
+
+def format_agent_recommendation(agent_info: Dict[str, Any], agent_def: Optional[AgentDefinition]) -> Dict[str, Any]:
+    """Format agent recommendation for display"""
+    if not agent_def:
+        # Fallback if definition not found
+        return {
+            'name': agent_info['agent_name'],
+            'category': 'General',
+            'description': 'AI Assistant',
+            'emoji': '🤖',
+            'confidence': agent_info.get('confidence', 0.5),
+            'matched_keywords': agent_info.get('reasoning', {}).get('keyword_matches', []),
+            'suitability': agent_info.get('suitability_explanation', '')
+        }
+    
+    return {
+        'name': agent_def.name,
+        'category': agent_def.category,
+        'description': agent_def.description,
+        'emoji': CATEGORY_EMOJIS.get(agent_def.category, '🤖'),
+        'confidence': agent_info.get('confidence', 0.5),
+        'matched_keywords': agent_info.get('reasoning', {}).get('keyword_matches', []),
+        'suitability': agent_info.get('suitability_explanation', ''),
+        'tools': agent_def.tools,
+        'complexity': agent_def.complexity_weight
+    }
+
+def get_agent_recommendations_from_dispatch(dispatch_result: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Extract and format agent recommendations from dispatch result"""
+    recommendations = []
+    
+    selected_agents = dispatch_result.get('selected_agents', [])
+    
+    for agent_info in selected_agents:
+        agent_name = agent_info.get('agent_name', '')
+        
+        # Find the agent definition
+        agent_def = None
+        for agent_id, definition in UNIVERSAL_24_AGENTS.items():
+            if definition.name == agent_name:
+                agent_def = definition
+                break
+        
+        recommendation = format_agent_recommendation(agent_info, agent_def)
+        recommendations.append(recommendation)
+    
+    return recommendations
+
+def generate_architect_response(stage: str, context: Dict[str, Any]) -> str:
+    """Generate contextual architect responses based on dispatch results"""
+    
+    if stage == 'greeting':
+        return """👋 Hello! I'm Master Architect V2.0 with **Enhanced Keyword Matching**.
+
+I can help you create the perfect AI agent by understanding your needs and matching them with our 24 Universal Agents.
+
+**Tell me**: What kind of task or problem would you like your agent to solve? Be as specific as you can - I'll analyze your keywords and find the best agents for you!
+
+💡 **Tip**: Use specific keywords like "strategy", "content", "calendar", "monitor", "analyze", etc. for better matches."""
+    
+    elif stage == 'understanding':
+        summary = context.get('summary', 'your requirements')
+        intent = context.get('intent', 'general task')
+        complexity = context.get('complexity', 0.5)
+        keywords = st.session_state.conversation_state.get('keyword_matches', [])
+        
+        complexity_desc = "straightforward" if complexity < 0.5 else "moderately complex" if complexity < 0.8 else "complex"
+        
+        keywords_display = f"**Keywords detected**: {', '.join(set(keywords[:10]))}" if keywords else ""
+        
+        return f"""I'm analyzing your requirements now... 
+
+📋 **What I understand**:
+- You need help with: *{summary}*
+- Primary intent: *{intent}*
+- Task complexity: *{complexity_desc}*
+
+{keywords_display}
+
+Let me search through our 24 Universal Agents to find the perfect matches for your needs. Can you tell me more about:
+- Any specific features or capabilities you need?
+- The expected workflow or process?
+- Any constraints or special requirements?"""
+    
+    elif stage == 'recommending':
+        count = len(context.get('recommendations', []))
+        confidence = context.get('confidence', 'medium')
+        keywords = list(set(st.session_state.conversation_state.get('keyword_matches', [])))
+        
+        keywords_display = f"\n\n🔍 **Keywords matched**: {', '.join(keywords[:15])}" if keywords else ""
+        
+        return f"""🎯 **Excellent!** Based on my enhanced keyword analysis, I've identified **{count} perfect agents** from our Universal Agent collection.
+
+My confidence level: **{confidence}**
+{keywords_display}
+
+Here are your recommended agents with their match scores and capabilities. Each one has been selected based on your specific keywords and requirements.
+
+Please review these options and select the one(s) that best fit your needs:"""
+    
+    elif stage == 'refining':
+        agent = context.get('selected_agent', 'your chosen agent')
+        return f"""Great choice! **{agent}** is an excellent selection for your needs.
+
+Now let's customize it to work perfectly for your specific use case:
+
+1. **Domain/Industry**: What field will this agent operate in?
+2. **Integration needs**: Any specific tools or systems to connect with?
+3. **Safety requirements**: Any ethical guidelines or constraints?
+4. **Performance expectations**: Response time, accuracy needs?
+
+Share any additional requirements and I'll configure your agent accordingly."""
+    
+    elif stage == 'building':
+        features = context.get('features', [])
+        agent = context.get('agent_name', 'your agent')
+        
+        features_list = '\n'.join([f"- {f}" for f in features])
+        
+        return f"""🚀 **Perfect!** I'm now building your custom **{agent}** with all the specifications we discussed.
+
+**Configuration includes**:
+{features_list}
+
+Your agent is being crafted with V2.0 enhancements including:
+- 🧠 Enhanced keyword matching for better understanding
+- 🔒 Sacred Continuity protocols
+- 🛡️ Enhanced safety scaffolding
+- 📊 Dynamic output formatting
+- ⚡ Real-time processing capabilities
+
+Building your agent now... This will just take a moment!"""
+    
+    return "Let's continue building your perfect agent..."
+
+def display_conversation():
+    """Display the conversation interface"""
+    # Progress indicator
+    stages = ['Greeting', 'Understanding', 'Recommending', 'Refining', 'Building']
+    current_stage = st.session_state.conversation_state['stage']
+    stage_map = {
+        'greeting': 0,
+        'understanding': 1,
+        'recommending': 2,
+        'refining': 3,
+        'building': 4
+    }
+    current_stage_idx = stage_map.get(current_stage, 0)
+    
+    # Progress bar
+    st.markdown('<div class="progress-indicator">', unsafe_allow_html=True)
+    progress_cols = st.columns(5)
+    for i, stage in enumerate(stages):
+        with progress_cols[i]:
+            if i < current_stage_idx:
+                st.success(f"✅ {stage}")
+            elif i == current_stage_idx:
+                st.info(f"🔄 {stage}")
+            else:
+                st.text(f"⏳ {stage}")
+    st.markdown('</div>', unsafe_allow_html=True)
+    
+    # Conversation display
+    chat_container = st.container()
+    
+    with chat_container:
+        for message in st.session_state.conversation_state['messages']:
+            if message['role'] == 'user':
+                st.markdown(f"""
+                <div class="chat-message user-message">
+                    <div class="message-avatar">👤</div>
+                    <div>
+                        <div>{message['content']}</div>
+                        <span class="emotional-indicator {message.get('emotional_state', 'neutral')}">
+                            Mood: {message.get('emotional_state', 'neutral')}
+                        </span>
+                    </div>
+                </div>
+                """, unsafe_allow_html=True)
+            else:
+                st.markdown(f"""
+                <div class="chat-message architect-message">
+                    <div class="message-avatar">🏗️</div>
+                    <div>{message['content']}</div>
+                </div>
+                """, unsafe_allow_html=True)
+
+def display_agent_recommendations(recommendations: List[Dict[str, Any]]):
+    """Display agent recommendations with proper formatting"""
+    st.markdown("### 🎯 Recommended Agents")
+    
+    # Sort by confidence
+    recommendations.sort(key=lambda x: x['confidence'], reverse=True)
+    
+    cols = st.columns(2)
+    for i, agent in enumerate(recommendations):
+        with cols[i % 2]:
+            # Confidence bar HTML
+            confidence_html = f"""
+            <div class="confidence-bar">
+                <div class="confidence-fill" style="width: {agent['confidence'] * 100}%"></div>
+            </div>
+            """
+            
+            # Keywords HTML
+            keywords_html = ' '.join([
+                f'<span class="keyword-match">{kw}</span>' 
+                for kw in agent['matched_keywords'][:5]
+            ])
+            
+            st.markdown(f"""
+            <div class="agent-card">
+                <h4>{agent['emoji']} {agent['name']}</h4>
+                <p><strong>Category:</strong> {agent['category']}</p>
+                <p>{agent['description']}</p>
+                <p><strong>Match Score:</strong> {agent['confidence']:.0%}</p>
+                {confidence_html}
+                <p><strong>Why this agent?</strong><br/><small>{agent['suitability']}</small></p>
+                <p><strong>Matched Keywords:</strong><br/>{keywords_html}</p>
+                <p><small>Complexity: {agent.get('complexity', 0.5):.1f}/1.0</small></p>
+            </div>
+            """, unsafe_allow_html=True)
+            
+            if st.button(f"Select {agent['name']}", key=f"select_{agent['name']}_{i}"):
+                st.session_state.conversation_state['selected_agents'].append(agent)
+                st.session_state.conversation_state['stage'] = 'refining'
+                add_message('architect', generate_architect_response('refining', {
+                    'selected_agent': agent['name']
+                }))
+                st.rerun()
+
+def display_dispatch_analysis(dispatch_result: Dict[str, Any]):
+    """Display dispatch analysis details"""
+    with st.expander("🔍 Analysis Details", expanded=False):
+        col1, col2, col3 = st.columns(3)
+        
+        with col1:
+            st.metric("Confidence", 
+                     dispatch_result['analysis_summary']['confidence'].upper(),
+                     help="Analysis confidence level")
+        
+        with col2:
+            st.metric("Complexity", 
+                     f"{dispatch_result['analysis_summary']['complexity']:.1%}",
+                     help="Task complexity score")
+        
+        with col3:
+            st.metric("Processing Time", 
+                     f"{dispatch_result['processing_time_ms']:.0f}ms",
+                     help="Analysis processing time")
+        
+        # Routing decision
+        routing = dispatch_result.get('routing_decision', {})
+        st.write(f"**Routing Strategy**: {routing.get('rule_applied', 'default')}")
+        st.write(f"**Reasoning**: {routing.get('reasoning', 'N/A')}")
+        
+        # Next steps
+        if dispatch_result.get('recommended_next_steps'):
+            st.write("**Recommended Next Steps**:")
+            for step in dispatch_result['recommended_next_steps']:
+                st.write(f"- {step}")
+
+def main():
+    """Main conversational interface"""
+    st.title("🏗️ Master Architect V2.0 - Enhanced Agent Builder")
+    st.markdown("*Powered by Enhanced Keyword Matching with Real-time Analysis*")
+    
+    # Initialize conversation
+    if not st.session_state.conversation_state['messages']:
+        add_message('architect', generate_architect_response('greeting', {}))
+    
+    # Main layout
+    col1, col2 = st.columns([2, 1])
+    
+    with col1:
+        # Display conversation
+        display_conversation()
+        
+        # Show recommendations if available
+        if st.session_state.conversation_state['recommended_agents'] and st.session_state.conversation_state['stage'] == 'recommending':
+            display_agent_recommendations(st.session_state.conversation_state['recommended_agents'])
+            
+            # Show dispatch analysis
+            if st.session_state.conversation_state['dispatch_results']:
+                latest_dispatch = st.session_state.conversation_state['dispatch_results'][-1]
+                display_dispatch_analysis(latest_dispatch)
+        
+        # Input area
+        with st.form("user_input_form", clear_on_submit=True):
+            user_input = st.text_area(
+                "Your message:",
+                placeholder="Describe what you want your agent to do... (Be specific about the tasks, data, or problems you need to solve)",
+                key="user_input",
+                height=100
+            )
+            
+            col_a, col_b, col_c = st.columns([1, 1, 3])
+            with col_a:
+                submit = st.form_submit_button("Send", type="primary", use_container_width=True)
+            with col_b:
+                if st.form_submit_button("Reset", use_container_width=True):
+                    # Clear all state
+                    for key in list(st.session_state.keys()):
+                        if key != 'dispatcher':  # Keep dispatcher instance
+                            del st.session_state[key]
+                    st.rerun()
+        
+        if submit and user_input:
+            # Show typing indicator
+            with st.spinner("🤔 Analyzing your requirements with enhanced keyword matching..."):
+                # Detect emotional state
+                emotional_state = get_emotional_state(user_input)
+                st.session_state.conversation_state['emotional_state'] = emotional_state
+                
+                # Add user message
+                add_message('user', user_input, emotional_state)
+                
+                # Process based on stage
+                if st.session_state.conversation_state['stage'] == 'greeting':
+                    # Move to understanding
+                    st.session_state.conversation_state['stage'] = 'understanding'
+                    st.session_state.conversation_state['user_requirements']['initial'] = user_input
+                    
+                    # Dispatch the request
+                    loop = asyncio.new_event_loop()
+                    asyncio.set_event_loop(loop)
+                    dispatch_result = loop.run_until_complete(
+                        dispatch_user_request(user_input, {})
+                    )
+                    
+                    # Get recommendations
+                    recommendations = get_agent_recommendations_from_dispatch(dispatch_result)
+                    st.session_state.conversation_state['recommended_agents'] = recommendations
+                    
+                    # Generate response based on analysis
+                    context = {
+                        'summary': user_input[:100],
+                        'intent': dispatch_result['analysis_summary'].get('primary_intent', 'general'),
+                        'complexity': dispatch_result['analysis_summary'].get('complexity', 0.5),
+                        'recommendations': recommendations,
+                        'confidence': dispatch_result['analysis_summary'].get('confidence', 'medium')
+                    }
+                    
+                    add_message('architect', generate_architect_response('understanding', context))
+                    
+                    # Move to recommending if we have agents
+                    if recommendations:
+                        st.session_state.conversation_state['stage'] = 'recommending'
+                        add_message('architect', generate_architect_response('recommending', context))
+                
+                elif st.session_state.conversation_state['stage'] == 'understanding':
+                    # Additional analysis
+                    st.session_state.conversation_state['user_requirements']['additional'] = user_input
+                    
+                    # Re-analyze with combined input
+                    combined_input = (
+                        st.session_state.conversation_state['user_requirements'].get('initial', '') + 
+                        " " + user_input
+                    )
+                    
+                    dispatch_result = loop.run_until_complete(
+                        dispatch_user_request(combined_input, {
+                            'previous_analysis': st.session_state.conversation_state['dispatch_results']
+                        })
+                    )
+                    
+                    # Update recommendations
+                    recommendations = get_agent_recommendations_from_dispatch(dispatch_result)
+                    st.session_state.conversation_state['recommended_agents'] = recommendations
+                    
+                    if recommendations:
+                        st.session_state.conversation_state['stage'] = 'recommending'
+                        context = {
+                            'recommendations': recommendations,
+                            'confidence': dispatch_result['analysis_summary'].get('confidence', 'medium')
+                        }
+                        add_message('architect', generate_architect_response('recommending', context))
+                
+                st.rerun()
+    
+    with col2:
+        # Sidebar information
+        st.markdown("### 📊 Session Statistics")
+        stats = st.session_state.conversation_state
+        st.metric("Messages", len(stats['messages']))
+        st.metric("Agents Found", len(stats['recommended_agents']))
+        st.metric("Keywords Matched", len(set(stats.get('keyword_matches', []))))
+        
+        if stats['selected_agents']:
+            st.markdown("### ✅ Selected Agents")
+            for agent in stats['selected_agents']:
+                st.write(f"- {agent['emoji']} {agent['name']}")
+        
+        # Debug info
+        with st.expander("🔧 Debug Info", expanded=False):
+            st.json({
+                'stage': stats['stage'],
+                'emotional_state': stats['emotional_state'],
+                'keyword_matches': list(set(stats.get('keyword_matches', [])))[:20],
+                'dispatch_count': len(stats['dispatch_results'])
+            })
+
+if __name__ == "__main__":
+    main()
