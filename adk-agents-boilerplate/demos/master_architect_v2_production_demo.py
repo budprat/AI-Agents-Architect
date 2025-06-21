@@ -20,6 +20,17 @@ import sys
 # Add parent directory to path
 sys.path.append(str(Path(__file__).parent.parent))
 
+# Define EmotionalState enum before try block
+from enum import Enum
+class EmotionalState(Enum):
+    NEUTRAL = "neutral"
+    EXCITED = "excited"
+    CONFUSED = "confused"
+    FRUSTRATED = "frustrated"
+    ANXIOUS = "anxious"
+    CONFIDENT = "confident"
+    CURIOUS = "curious"
+
 # Import ALL Master Architect V2.0 components
 try:
     # Core V2.0 Components
@@ -31,17 +42,6 @@ try:
     from visual_conversation_progress_tracker import VisualConversationProgressTracker
     from output_format_sync_wrapper import OutputFormatSync as EnhancedOutputFormatEngine
     from enhanced_output_format_engine import OutputFormat
-    
-    # Define EmotionalState if not available
-    from enum import Enum
-    class EmotionalState(Enum):
-        NEUTRAL = "neutral"
-        EXCITED = "excited"
-        CONFUSED = "confused"
-        FRUSTRATED = "frustrated"
-        ANXIOUS = "anxious"
-        CONFIDENT = "confident"
-        CURIOUS = "curious"
     
     # Master Architect components
     from agents.master_architect.architect_core_v2 import MasterArchitectAgentV2
