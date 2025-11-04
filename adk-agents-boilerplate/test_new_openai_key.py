@@ -9,12 +9,18 @@ from openai import AsyncOpenAI
 
 async def test_api_key():
     """Test if the OpenAI API key works"""
-    api_key = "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"
-    
+    api_key = os.getenv("OPENAI_API_KEY")
+
+    if not api_key:
+        print("❌ Error: OPENAI_API_KEY environment variable is not set")
+        print("Please set it in your .env file or export it:")
+        print("  export OPENAI_API_KEY='your_api_key_here'")
+        return False
+
     print("🔑 Testing OpenAI API Key")
     print("=" * 50)
     print(f"Key: {api_key[:10]}...{api_key[-4:]}")
-    
+
     client = AsyncOpenAI(api_key=api_key)
     
     try:

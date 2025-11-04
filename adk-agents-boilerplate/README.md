@@ -51,8 +51,91 @@ A comprehensive implementation of Google's Agent Development Kit (ADK) patterns 
 - Google Cloud SDK (for deployment)
 - Docker and Docker Compose (for containerization)
 - Google API Key (for Gemini models)
+- Optional: OpenAI API Key (for OpenAI-powered agents)
+- Optional: Langfuse API Keys (for observability and tracing)
 - Optional: OpenWeatherMap API key for weather agent
 - Optional: Google Cloud Project with enabled APIs (for production deployment)
+
+## 🔐 Environment Variables & Security
+
+**IMPORTANT:** This project uses environment variables for all API keys and secrets. **Never hardcode credentials in your code.**
+
+### Required Environment Variables
+
+Create a `.env` file in the project root with the following variables:
+
+```bash
+# Google Gemini API (Required for Gemini-powered agents)
+GOOGLE_API_KEY=your_google_api_key_here
+
+# OpenAI API (Optional - for OpenAI-powered agents)
+OPENAI_API_KEY=your_openai_api_key_here
+
+# Langfuse (Optional - for observability)
+LANGFUSE_PUBLIC_KEY=your_langfuse_public_key_here
+LANGFUSE_SECRET_KEY=your_langfuse_secret_key_here
+
+# OAuth Test Credentials (Optional - for testing authentication)
+TEST_CLIENT_ID=your_test_client_id
+TEST_CLIENT_SECRET=your_test_client_secret
+
+# Weather API (Optional - for weather agent)
+OPENWEATHER_API_KEY=your_openweather_api_key_here
+```
+
+### How to Get API Keys
+
+1. **Google API Key (Gemini)**:
+   - Go to [Google AI Studio](https://makersuite.google.com/app/apikey)
+   - Create a new API key
+   - Enable the Generative AI API
+
+2. **OpenAI API Key**:
+   - Go to [OpenAI Platform](https://platform.openai.com/api-keys)
+   - Create a new API key
+   - Add billing information if required
+
+3. **Langfuse Keys**:
+   - Sign up at [Langfuse](https://langfuse.com)
+   - Go to Settings → API Keys
+   - Create a new key pair (public + secret)
+
+### Security Best Practices
+
+✅ **DO:**
+- Store all API keys in `.env` file (already in `.gitignore`)
+- Use environment variables: `os.getenv("API_KEY_NAME")`
+- Rotate API keys regularly
+- Use different keys for development and production
+- Add `.env` files to `.gitignore`
+
+❌ **DON'T:**
+- Never commit `.env` files to git
+- Never hardcode API keys in source code
+- Never share API keys in public repositories
+- Never use production keys in test files
+
+### Loading Environment Variables
+
+The project uses `python-dotenv` to automatically load `.env` files:
+
+```python
+from dotenv import load_dotenv
+import os
+
+load_dotenv()  # Load variables from .env file
+api_key = os.getenv("GOOGLE_API_KEY")
+```
+
+### Environment Variable Validation
+
+All test scripts include validation to ensure required environment variables are set:
+
+```python
+if not os.getenv("GOOGLE_API_KEY"):
+    print("❌ Error: GOOGLE_API_KEY environment variable is not set")
+    sys.exit(1)
+```
 
 ## 🛠️ Installation
 

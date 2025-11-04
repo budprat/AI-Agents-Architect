@@ -8,8 +8,15 @@ import asyncio
 
 async def test_gemini_key():
     """Test if the Gemini API key works"""
-    api_key = "AIzaSyBf8_a8MozYPOuJM6jyPbq3W10tiuHjDSE"
-    
+    import os
+    api_key = os.getenv("GOOGLE_API_KEY")
+
+    if not api_key:
+        print("❌ Error: GOOGLE_API_KEY environment variable is not set")
+        print("Please set it in your .env file or export it:")
+        print("  export GOOGLE_API_KEY='your_api_key_here'")
+        return False
+
     print("🔑 Testing Gemini API Key")
     print("=" * 50)
     print(f"Key: {api_key[:10]}...{api_key[-4:]}")
