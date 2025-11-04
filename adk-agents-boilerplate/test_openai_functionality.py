@@ -11,8 +11,12 @@ import time
 # Add parent directory to path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-# Set OpenAI API key
-os.environ["OPENAI_API_KEY"] = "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"
+# Check if OpenAI API key is set
+if not os.getenv("OPENAI_API_KEY"):
+    print("❌ Error: OPENAI_API_KEY environment variable is not set")
+    print("Please set it in your .env file or export it:")
+    print("  export OPENAI_API_KEY='your_api_key_here'")
+    sys.exit(1)
 
 from test_master_architect_openai import OptimizedMasterArchitectAgent
 from common.models import ChatMessage, ChatSession, MessageRole

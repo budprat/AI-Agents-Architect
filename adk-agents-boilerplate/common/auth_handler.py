@@ -212,9 +212,12 @@ def create_auth_endpoints(app, auth_handler: AuthenticationHandler):
             
             if not client_id or not client_secret:
                 raise HTTPException(status_code=400, detail="Missing client credentials")
-            
-            # Validate client credentials (simplified)
-            if client_id == "test_client" and client_secret == "test_secret":
+
+            # Validate client credentials (using environment variables for testing)
+            test_client_id = os.getenv("TEST_CLIENT_ID", "test_client")
+            test_client_secret = os.getenv("TEST_CLIENT_SECRET", "test_secret")
+
+            if client_id == test_client_id and client_secret == test_client_secret:
                 token = auth_handler.create_jwt_token(
                     subject=client_id,
                     scopes=scopes,

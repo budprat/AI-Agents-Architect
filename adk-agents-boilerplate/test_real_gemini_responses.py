@@ -8,8 +8,12 @@ import sys
 import os
 import time
 
-# Set the API key
-os.environ["GOOGLE_API_KEY"] = "AIzaSyBf8_a8MozYPOuJM6jyPbq3W10tiuHjDSE"
+# Check if API key is set
+if not os.getenv("GOOGLE_API_KEY"):
+    print("❌ Error: GOOGLE_API_KEY environment variable is not set")
+    print("Please set it in your .env file or export it:")
+    print("  export GOOGLE_API_KEY='your_api_key_here'")
+    sys.exit(1)
 
 # Add parent directory to path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
