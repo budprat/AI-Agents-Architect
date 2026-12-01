@@ -1,2 +1,6 @@
 # This file is a placeholder for Poetry lock file
 # Run 'poetry install' to generate the actual lock file
+#
+# poetry lock cannot regenerate this file after the litellm==1.111.1 pin:
+# that release requires openai>=2.20.0,<4.0.0, and openai = "^1.0.0" only
+# allows openai<2. The pip resolution is pinned in requirements.lock.
