@@ -16,7 +16,9 @@ uvicorn = "^0.27.0"
 pydantic = "^2.5.0"
 python-dotenv = "^1.0.0"
 httpx = "^0.26.0"
-litellm = "^1.0.0"
+# Pinned for MAL-2026-2144. Withdrawn malicious releases: 1.82.7, 1.82.8, 1.107.0.
+# 1.111.1 is the latest stable PyPI release that OSV does not flag and that is not yanked.
+litellm = "1.111.1"
 asyncio = "^3.4.3"
 # Web tools
 aiohttp = "^3.9.0"
