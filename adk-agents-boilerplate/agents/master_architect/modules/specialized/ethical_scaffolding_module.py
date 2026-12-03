@@ -15,7 +15,7 @@ class EthicalScaffoldingModule(BaseModule):
         super().__init__()
         self.name = "ethical_scaffolding"
         self.description = "Advanced ethical reasoning with multi-layer bias detection and safety measures"
-        self.dependencies = ["transformers>=4.35.0", "scikit-learn>=1.3.0", "nltk>=3.8"]
+        self.dependencies = ["transformers>=4.35.0", "scikit-learn>=1.3.0", "nltk>=3.10.4"]
         self.imports = ["re", "logging", "json", "asyncio", "collections", "typing"]
         
     def generate_code(self, config: Dict[str, Any]) -> str:
