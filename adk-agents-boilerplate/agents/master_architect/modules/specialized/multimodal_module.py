@@ -15,7 +15,7 @@ class MultiModalModule(BaseModule):
         self.name = "multimodal_module"
         self.description = "Process and analyze images, audio, and video content"
         self.dependencies = [
-            "pillow>=10.0.0",
+            "pillow>=13.0.0",
             "opencv-python>=4.8.0",
             "librosa>=0.10.0",
             "soundfile>=0.12.0",
