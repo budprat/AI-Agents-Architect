@@ -15,7 +15,7 @@ class LegalAnalyzerModule(BaseModule):
         super().__init__()
         self.name = "legal_analyzer"
         self.description = "Legal clause analysis, contract review, and compliance checking"
-        self.dependencies = ["spacy>=3.7.0", "nltk>=3.8"]
+        self.dependencies = ["spacy>=3.7.0", "nltk>=3.10.4"]
         self.imports = ["logging", "json", "re", "datetime", "typing", "hashlib"]
     
     def generate_code(self, config: Dict[str, Any]) -> str:
